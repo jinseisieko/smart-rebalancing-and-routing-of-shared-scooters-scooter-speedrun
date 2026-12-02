@@ -6,15 +6,15 @@ A modular prototype for the **Smart rebalancing and routing of shared scooters**
 
 - **Two input paths:** shared benchmark JSON and weighted road-graph JSON.
 - **Two routers:** Euclidean benchmark distances and A* over directed or bidirectional road edges.
-- **Planning:** demand/surplus analysis, feasible multi-trip construction, and Simulated Annealing over trip order and truck assignment.
+- **Planning:** demand/surplus analysis, independent score-oriented and distance-oriented multi-trip construction, best-feasible initial-plan selection, and Simulated Annealing with trip swap, move, reverse, and merge operators.
 - **Shared execution:** sequential routes, shared station stock, common charged/low-battery capacity, `drop → pickup → collect`, intermediate depot unloading, implicit final return, distance limits, and shift limits.
 - **Metrics:** unmet demand, mandatory collection, total distance, total vehicle time, makespan, and the exact benchmark score.
-- **Benchmark integration:** strict solution JSON, unmodified external `evaluate()`, `ours / greedy / no_op` comparisons, CSV rows, grouped summaries, saved solutions, and per-case errors.
+- **Benchmark integration:** strict solution JSON, unmodified external `evaluate()`, `ours / greedy / no_op` comparisons, CSV rows, grouped summaries, saved solutions, complete per-case route sheets, and per-case errors.
 - **Dynamic simulation:** period and live traffic multipliers, road blocking/reopening, local path replanning, old/new path logs, and explicit stuck states.
 - **Full operating day:** Morning, Daytime, Evening, and Night profiles; conserved customer trips; stock carried between slots; replanning before every slot; night collection, charging, and next-morning preparation.
-- **Demo:** responsive browser dashboard, four-period timeline, cumulative and per-slot metrics, route sheets with live distance/time, a live map with directional arrows on the active leg, incident controls, event log, and a standard-library REST API.
+- **Demo:** responsive browser dashboard, four-period timeline, cumulative and per-slot metrics, route sheets with live distance/time and expandable per-leg paths, a live map with directional arrows on the active leg, incident controls, event log, and a standard-library REST API.
 
-The module boundaries and interaction contracts are defined in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+The module boundaries and interaction contracts are defined in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Slide-ready results, algorithms, limitations, and the demonstration script are in [`docs/PRESENTATION.md`](docs/PRESENTATION.md).
 
 ## Requirements
 
@@ -108,7 +108,8 @@ Output:
 results/benchmark/
 ├── results.csv          # One row per case and method
 ├── summary.json         # Grouped metrics, runtime, errors, and solver config
-└── solutions/           # Strict accepted solution JSON for our planner
+├── solutions/           # Strict accepted solution JSON for our planner
+└── route_sheets/        # Per-case stops, metrics, distances, times, and path legs
 ```
 
 For a single-case Python integration, set `SCOOTER_BENCHMARK_PY` to the external `benchmark.py` and use `BenchmarkRunner` or `run_case`.
@@ -126,19 +127,19 @@ PYTHONPATH=src SCOOTER_BENCHMARK_ROOT=/path/to/benchmarks \
   python3 -m unittest discover -v
 ```
 
-The test suite covers execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, dynamic replanning, full-day stock conservation, live and cumulative parallel time, demand flow, night charging, incident persistence, next-morning readiness, orchestration, strict export, and representative external benchmark cases.
+The test suite covers execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, route merging against a known short path, dynamic replanning, full-day stock conservation, live and cumulative parallel time, demand flow, night charging, incident persistence, next-morning readiness, orchestration, strict export, complete route-sheet output, and representative external benchmark cases.
 
 ### Verified corpus result
 
-With the default `250 ms / 100 iterations` configuration, all 1000 supplied cases passed the unmodified external evaluator: 3000 comparison runs and zero errors. Average scores were:
+With the default seed 42 and `250 ms / 100 iterations` configuration, all 1000 supplied cases passed the unmodified external evaluator: 3000 comparison runs, 1000 strict solutions, 1000 complete route sheets, and zero planner errors. Average results were:
 
-| Difficulty | Ours | Greedy | No-op |
-|---|---:|---:|---:|
-| Easy | 38.32 | 38.27 | 3048.34 |
-| Medium | 1433.24 | 1558.80 | 9234.70 |
-| Hard | 12090.08 | 12469.25 | 27160.15 |
+| Difficulty | Ours score | Greedy score | No-op score | Ours distance, km | Distance vs. greedy |
+|---|---:|---:|---:|---:|---:|
+| Easy | 32.48 | 38.27 | 3048.34 | 32.48 | 15.1% lower |
+| Medium | 1406.25 | 1558.80 | 9234.70 | 133.07 | 16.4% lower |
+| Hard | 12052.23 | 12469.25 | 27160.15 | 314.96 | 10.2% lower |
 
-All 331 easy cases reached zero unmet target. The hard-corpus result includes its intentional global scooter shortages, so zero unmet target is not feasible there.
+Our score was better than greedy in 992 cases and tied in 8; it was worse in none. All 331 easy cases reached zero unmet target and zero uncollected count. Across the complete corpus, 347 cases reached zero unmet target and 836 reached zero uncollected count. Medium and hard cases include global scooter shortages and resource limits, so the planner reports the best feasible partial result instead of hiding unresolved demand. These empirical comparisons do not constitute a proof of global optimality.
 
 ## HTTP API
 
@@ -183,5 +184,7 @@ The scenario weights remain configurable. `total_vehicle_minutes` is the sum of 
 - Incidents are applied between leg traversals. The UI may animate a leg, but domain state changes only at discrete stops.
 - Customer demand is applied as one conserved aggregate transition after a slot's rebalancing routes finish; the simulation does not model individual customer timestamps.
 - Replanning is local to the next leg. Global task reoptimization after an incident is future work.
+- The planner is a reproducible, time-bounded heuristic. A* minimizes each queried leg, while dual construction and Simulated Annealing improve the overall allocation and trip order; neither is presented as a certificate of global route-order or distance optimality.
+- The planner seeks complete target and collection coverage whenever supply and resource limits permit it, but the time-bounded heuristic does not guarantee that a feasible complete plan will always be found. Otherwise it returns the best feasible partial plan found together with explicit unmet/uncollected metrics.
 - If an incident makes a route unreachable or exceeds its remaining resource budget, the simulation reports `stuck`; it never teleports a truck or hides a constraint violation.
 - A global scooter shortage produces the best feasible partial plan, not an error.
