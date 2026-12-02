@@ -1,0 +1,49 @@
+{
+  "id": "innopolis_morning_demo",
+  "period": "morning",
+  "service_minutes_per_scooter": 0.35,
+  "weights": {
+    "unmet_target": 100,
+    "uncollected": 50,
+    "distance_km": 1
+  },
+  "nodes": [
+    {"id": "n0", "x_km": 0, "y_km": 0},
+    {"id": "n1", "x_km": 2, "y_km": 0},
+    {"id": "n2", "x_km": 4, "y_km": 0},
+    {"id": "n3", "x_km": 0, "y_km": 2},
+    {"id": "n4", "x_km": 2, "y_km": 2},
+    {"id": "n5", "x_km": 4, "y_km": 2},
+    {"id": "n6", "x_km": 0, "y_km": 4},
+    {"id": "n7", "x_km": 2, "y_km": 4},
+    {"id": "n8", "x_km": 4, "y_km": 4}
+  ],
+  "edges": [
+    {"id": "e01", "from_node": "n0", "to_node": "n1", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e12", "from_node": "n1", "to_node": "n2", "distance_km": 2, "base_travel_minutes": 4, "period_multipliers": {"morning": 1.4}},
+    {"id": "e03", "from_node": "n0", "to_node": "n3", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e14", "from_node": "n1", "to_node": "n4", "distance_km": 2.1, "base_travel_minutes": 4.5},
+    {"id": "e25", "from_node": "n2", "to_node": "n5", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e34", "from_node": "n3", "to_node": "n4", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e45", "from_node": "n4", "to_node": "n5", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e36", "from_node": "n3", "to_node": "n6", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e47", "from_node": "n4", "to_node": "n7", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e58", "from_node": "n5", "to_node": "n8", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e67", "from_node": "n6", "to_node": "n7", "distance_km": 2, "base_travel_minutes": 4},
+    {"id": "e78", "from_node": "n7", "to_node": "n8", "distance_km": 2, "base_travel_minutes": 4}
+  ],
+  "depot": {"id": "depot", "node_id": "n0"},
+  "stations": [
+    {"id": "library", "node_id": "n1", "kind": "surplus", "available": 12, "low_battery": 1, "target": 4, "collection_required": 1},
+    {"id": "plaza", "node_id": "n2", "kind": "deficit", "available": 1, "low_battery": 0, "target": 7, "collection_required": 0},
+    {"id": "university", "node_id": "n3", "kind": "surplus", "available": 7, "low_battery": 2, "target": 4, "collection_required": 2},
+    {"id": "sports_park", "node_id": "n5", "kind": "deficit", "available": 3, "low_battery": 1, "target": 6, "collection_required": 1},
+    {"id": "market", "node_id": "n6", "kind": "collection", "available": 3, "low_battery": 5, "target": 4, "collection_required": 4},
+    {"id": "campus", "node_id": "n7", "kind": "deficit", "available": 2, "low_battery": 0, "target": 6, "collection_required": 0},
+    {"id": "hospital", "node_id": "n8", "kind": "balanced", "available": 5, "low_battery": 1, "target": 5, "collection_required": 1}
+  ],
+  "trucks": [
+    {"id": "van_alpha", "capacity": 8, "max_distance_km": 70, "shift_minutes": 150},
+    {"id": "van_beta", "capacity": 8, "max_distance_km": 70, "shift_minutes": 150}
+  ]
+}
