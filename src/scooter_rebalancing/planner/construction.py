@@ -100,9 +100,12 @@ class ConstructionHeuristic:
         network_state: NetworkState,
         config: SolverConfig,
         deadline: float,
+        priority: str = "score",
     ) -> Plan:
         """Return empty, partial, or multi-trip routes without changing the scenario."""
 
+        if priority not in {"score", "distance"}:
+            raise ValueError("Construction priority must be 'score' or 'distance'")
         if not scenario.trucks or not scenario.stations:
             return Plan(routes=[])
         place_ids = list(scenario.places)
@@ -120,7 +123,7 @@ class ConstructionHeuristic:
             minutes_used = 0.0
             while time.perf_counter() < deadline:
                 best: _Candidate | None = None
-                best_key: tuple[float, float, float, str, str] | None = None
+                best_key = None
                 for source_id, source in stock.items():
                     surplus = max(
                         0,
@@ -142,14 +145,26 @@ class ConstructionHeuristic:
                             minutes_used,
                         )
                         if candidate is not None and candidate.gain > 0:
-                            key = (
-                                candidate.gain / max(candidate.distance_km, 0.001),
-                                candidate.gain,
-                                -candidate.distance_km,
-                                candidate.source,
-                                "",
-                            )
-                            if best_key is None or key > best_key:
+                            if priority == "distance":
+                                key = (
+                                    candidate.distance_km / candidate.count,
+                                    candidate.source,
+                                    "",
+                                    candidate.count,
+                                    candidate.distance_km,
+                                    "collect",
+                                )
+                                better = best_key is None or key < best_key
+                            else:
+                                key = (
+                                    candidate.gain / max(candidate.distance_km, 0.001),
+                                    candidate.gain,
+                                    -candidate.distance_km,
+                                    candidate.source,
+                                    "",
+                                )
+                                better = best_key is None or key > best_key
+                            if better:
                                 best, best_key = candidate, key
                     if not surplus:
                         continue
@@ -172,14 +187,26 @@ class ConstructionHeuristic:
                         )
                         if candidate is None or candidate.gain <= 0:
                             continue
-                        key = (
-                            candidate.gain / max(candidate.distance_km, 0.001),
-                            candidate.gain,
-                            -candidate.distance_km,
-                            candidate.source,
-                            candidate.destination or "",
-                        )
-                        if best_key is None or key > best_key:
+                        if priority == "distance":
+                            key = (
+                                candidate.distance_km / candidate.count,
+                                candidate.source,
+                                candidate.destination or "",
+                                candidate.count,
+                                candidate.distance_km,
+                                "move",
+                            )
+                            better = best_key is None or key < best_key
+                        else:
+                            key = (
+                                candidate.gain / max(candidate.distance_km, 0.001),
+                                candidate.gain,
+                                -candidate.distance_km,
+                                candidate.source,
+                                candidate.destination or "",
+                            )
+                            better = best_key is None or key > best_key
+                        if better:
                             best, best_key = candidate, key
                 if best is None:
                     break

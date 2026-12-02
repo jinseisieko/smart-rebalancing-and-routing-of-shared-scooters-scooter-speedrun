@@ -62,8 +62,29 @@ class LocalSearch:
         if len(coordinates) < 2:
             return None
         candidate = self._copy(routes)
-        operations = ("swap", "move", "reverse") if len(routes) > 1 else ("swap", "reverse")
+        operations = (
+            ("swap", "move", "reverse", "merge", "merge")
+            if len(routes) > 1
+            else ("swap", "reverse", "merge", "merge")
+        )
         operation = rng.choice(operations)
+        if operation == "merge":
+            first, second = rng.sample(coordinates, 2)
+            first_truck, first_index = first
+            second_truck, second_index = second
+            merged = (
+                candidate[first_truck][first_index][:-1]
+                + candidate[second_truck][second_index]
+            )
+            if first_truck == second_truck:
+                for index in sorted((first_index, second_index), reverse=True):
+                    candidate[first_truck].pop(index)
+                candidate[first_truck].insert(min(first_index, second_index), merged)
+            else:
+                candidate[first_truck].pop(first_index)
+                candidate[second_truck].pop(second_index)
+                candidate[first_truck].insert(first_index, merged)
+            return candidate
         if operation == "reverse":
             reversible = [truck_id for truck_id, trips in routes.items() if len(trips) >= 2]
             if not reversible:

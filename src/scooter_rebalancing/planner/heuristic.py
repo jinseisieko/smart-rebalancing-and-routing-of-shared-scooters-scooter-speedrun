@@ -9,6 +9,7 @@ from ..execution import execute_plan
 from .cached_router import CachedRouter
 from .construction import ConstructionHeuristic
 from .local_search import LocalSearch
+from .objective import Objective
 
 
 class HeuristicPlanner:
@@ -39,6 +40,22 @@ class HeuristicPlanner:
         initial_result = execute_plan(scenario, initial, cached_router, network_state)
         if not initial_result.feasible:
             return Plan(routes=[])
+        if time.perf_counter() < deadline:
+            distance_plan = self.constructor.construct(
+                scenario,
+                cached_router,
+                network_state,
+                config,
+                deadline,
+                priority="distance",
+            )
+            distance_result = execute_plan(scenario, distance_plan, cached_router, network_state)
+            if distance_result.feasible:
+                objective = Objective(scenario)
+                initial_value = objective.value(objective.metrics(initial_result))
+                distance_value = objective.value(objective.metrics(distance_result))
+                if distance_value < initial_value - 1e-12:
+                    initial, initial_result = distance_plan, distance_result
         if time.perf_counter() >= deadline or config.max_iterations <= 0:
             return initial
         improved = self.local_search.improve(
