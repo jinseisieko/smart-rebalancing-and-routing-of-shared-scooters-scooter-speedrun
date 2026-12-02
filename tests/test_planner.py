@@ -28,7 +28,7 @@ class PlannerTests(unittest.TestCase):
         before = copy.deepcopy(scenario)
         router = simple_router(scenario)
         state = NetworkState(period=scenario.period)
-        config = SolverConfig(random_seed=7, time_budget_ms=100, max_iterations=25)
+        config = SolverConfig(random_seed=7, max_iterations=25)
         first = TabuPlanner().plan(scenario, router, state, config)
         second = TabuPlanner().plan(scenario, router, state, config)
         self.assertEqual(first, second)
@@ -68,13 +68,13 @@ class PlannerTests(unittest.TestCase):
             scenario,
             router,
             state,
-            SolverConfig(time_budget_ms=50, max_iterations=0),
+            SolverConfig(max_iterations=0),
         )
         improved = TabuPlanner().plan(
             scenario,
             router,
             state,
-            SolverConfig(time_budget_ms=100, max_iterations=100),
+            SolverConfig(max_iterations=100),
         )
         initial_result = execute_plan(scenario, initial, router, state)
         improved_result = execute_plan(scenario, improved, router, state)

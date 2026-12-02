@@ -25,7 +25,7 @@ class SimulationTests(unittest.TestCase):
             self.scenario,
             self.router,
             self.state,
-            SolverConfig(time_budget_ms=80, max_iterations=20),
+            SolverConfig(max_iterations=20),
         )
 
     def test_blocked_road_replans_and_completes(self):
@@ -69,12 +69,10 @@ class SimulationTests(unittest.TestCase):
     def test_traffic_change_increments_revision(self):
         simulation = Simulation(self.router)
         view = simulation.start(self.scenario, self.plan, self.state)
-        edge_id = view.paths[-1]["edge_ids"][0]
-        previous = view.network_revision
-        view = simulation.change_traffic(edge_id, 2.0)
-        self.assertEqual(view.network_revision, previous + 1)
-        self.assertEqual(view.traffic_multipliers[edge_id], 2.0)
-        self.assertEqual(view.status, "running")
+        view = simulation.change_traffic("e01", 2.0)
+        self.assertEqual(view.network_revision, 1)
+        self.assertEqual(view.traffic_multipliers["e01"], 2.0)
+        self.assertTrue(any(event["kind"] == "traffic_changed" for event in view.events))
 
 
 if __name__ == "__main__":

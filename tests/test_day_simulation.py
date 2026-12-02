@@ -12,7 +12,7 @@ from scooter_rebalancing.simulation import DaySimulation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = PROJECT_ROOT / "examples" / "graph_demo.json"
-CONFIG = SolverConfig(time_budget_ms=80, max_iterations=20)
+CONFIG = SolverConfig(max_iterations=20)
 
 
 class DaySimulationTests(unittest.TestCase):

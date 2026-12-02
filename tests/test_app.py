@@ -15,7 +15,7 @@ SCENARIO = PROJECT_ROOT / "examples" / "graph_demo.json"
 
 class ApplicationTests(unittest.TestCase):
     def test_solve_file_returns_metrics_and_route_sheets(self):
-        response = solve_file(SCENARIO, SolverConfig(time_budget_ms=50, max_iterations=15))
+        response = solve_file(SCENARIO, SolverConfig(max_iterations=15))
         payload = response.to_dict()
         self.assertTrue(payload["feasible"], payload["violations"])
         self.assertIn("makespan_minutes", payload["metrics"])
@@ -23,7 +23,7 @@ class ApplicationTests(unittest.TestCase):
         self.assertGreater(len(payload["routes"]), 0)
 
     def test_service_controls_follow_real_state(self):
-        service = ApplicationService(SCENARIO, SolverConfig(time_budget_ms=50, max_iterations=15))
+        service = ApplicationService(SCENARIO, SolverConfig(max_iterations=15))
         self.assertEqual(service.snapshot()["simulation"]["status"], "idle")
         solved = service.solve()
         self.assertIsNotNone(solved["solution"])
