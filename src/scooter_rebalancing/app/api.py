@@ -155,7 +155,7 @@ class ApplicationService:
 
 
 class DashboardRequestHandler(BaseHTTPRequestHandler):
-    """Serve the REST contract and browser assets from one process."""
+    """Serve the REST contract and the browser assets from one process."""
 
     service: ApplicationService
     static_dir: Path

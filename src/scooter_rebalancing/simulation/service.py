@@ -264,7 +264,7 @@ class Simulation:
         """Apply a positive live multiplier and refresh the affected next leg."""
 
         if self.scenario is None or self.state is None:
-            raise ValueError("Start the simulation before changing traffic")
+            raise ValueError("Start a simulation before changing traffic")
         network = getattr(self.router, "network", None)
         if network is None or edge_id not in network.edges:
             raise ValueError(f"Unknown road edge: {edge_id}")
