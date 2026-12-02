@@ -206,7 +206,17 @@ function renderMap() {
   const paths = (simulation.paths || []).map((path) => {
     const points = path.place_ids.map(pointFor).filter(Boolean);
     if (points.length < 2) return "";
-    return `<polyline class="route-path${path.active ? " active" : ""}" points="${points.map((point) => `${point.x},${point.y}`).join(" ")}"/>`;
+    const polyline = `<polyline class="route-path${path.active ? " active" : ""}" points="${points.map((point) => `${point.x},${point.y}`).join(" ")}"/>`;
+    if (!path.active) return polyline;
+    const arrows = points.slice(1).map((to, index) => {
+      const from = points[index];
+      const dx = to.x - from.x, dy = to.y - from.y;
+      if (Math.hypot(dx, dy) < 24) return "";
+      const midX = (from.x + to.x) / 2, midY = (from.y + to.y) / 2;
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+      return `<path class="direction-arrow" data-from="${escapeHtml(path.place_ids[index])}" data-to="${escapeHtml(path.place_ids[index + 1])}" d="M-5,-4 L6,0 L-5,4 Z" transform="translate(${midX} ${midY}) rotate(${angle})"/>`;
+    }).join("");
+    return `${polyline}<g class="direction-arrows" aria-hidden="true">${arrows}</g>`;
   }).join("");
 
   const roads = scenario.edges.map((edge) => {
