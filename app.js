@@ -86,6 +86,7 @@ function renderDay() {
   const metrics = simulation.day_metrics || {};
   $("day-distance").textContent = `${formatNumber(metrics.total_distance_km || 0, 1)} km`;
   $("day-time").textContent = `${formatNumber(metrics.total_vehicle_minutes || 0, 1)} min`;
+  $("day-parallel-time").textContent = `${formatNumber(metrics.parallel_minutes || 0, 1)} min`;
   $("day-charged").textContent = metrics.charged_scooters || 0;
   $("day-progress").textContent = `${metrics.completed_periods || 0} / 4`;
   $("day-clock").textContent = dayMode ? simulation.clock : "07:00";

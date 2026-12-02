@@ -36,7 +36,7 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .revision { margin-left: 16px; padding-left: 16px; border-left: 1px solid var(--line); color: var(--faint); }
 .revision b { color: var(--muted); }
 
-.day-timeline { display: grid; grid-template-columns: 168px minmax(0, 1fr) 280px; align-items: stretch; border-bottom: 1px solid var(--line); background: #0a1118; }
+.day-timeline { display: grid; grid-template-columns: 168px minmax(0, 1fr) 360px; align-items: stretch; border-bottom: 1px solid var(--line); background: #0a1118; }
 .day-now { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 14px 20px; border-right: 1px solid var(--line-soft); }
 .day-now strong { color: var(--cyan-bright); font: 500 27px/1 var(--mono); letter-spacing: -1px; }
 .day-now small { color: var(--muted); font-size: 12px; line-height: 1.35; }
@@ -50,7 +50,7 @@ button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid
 .period-item.current > strong, .period-item.current > b { color: var(--cyan-bright); }
 .period-item.completed { background: #101e1b; }
 .period-item.completed > b { color: var(--green); }
-.day-totals { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 16px; padding: 12px 18px; margin: 0; }
+.day-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: center; gap: 8px 12px; padding: 12px 18px; margin: 0; }
 .day-totals div { display: flex; flex-direction: column; gap: 2px; }
 .day-totals dt { color: var(--muted); font-size: 12px; }
 .day-totals dd { margin: 0; color: var(--text); font: 500 12px var(--mono); }
@@ -155,7 +155,7 @@ select { width: 100%; height: 38px; padding: 0 9px; border: 1px solid #2a3b47; b
 
 @media (max-width: 1120px) {
   .day-timeline { grid-template-columns: 150px minmax(0, 1fr); }
-  .day-totals { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-soft); }
+  .day-totals { grid-column: 1 / -1; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line-soft); }
   .workspace { grid-template-columns: 220px minmax(420px, 1fr); grid-template-rows: auto; }
   .incident-panel { grid-column: 1 / -1; display: grid; grid-template-columns: 220px 1fr; column-gap: 24px; }
   .incident-panel .panel-heading, .incident-panel .event-heading, .incident-panel .event-log { grid-column: 2; }
