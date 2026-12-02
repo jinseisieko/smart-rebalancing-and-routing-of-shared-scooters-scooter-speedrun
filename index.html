@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1117">
+  <title>Scooter Ops — Rebalancing Control</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Scooter Ops home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22h14M8 22a4 4 0 1 0 0 .1M24 22a4 4 0 1 0 0 .1M12 22l5-12h5M17 10h-5"/></svg>
+      <span>SCOOTER<span>/OPS</span></span>
+    </a>
+    <div class="scenario-title">
+      <span class="eyebrow">LIVE REBALANCING NETWORK</span>
+      <strong id="scenario-name">Loading scenario</strong>
+    </div>
+    <div class="header-status"><span class="pulse" id="status-pulse"></span><span id="system-status">CONNECTING</span><span class="revision">REV <b id="revision">0</b></span></div>
+  </header>
+
+  <section class="day-timeline" id="day-timeline" aria-label="Full-day operating timeline">
+    <div class="day-now">
+      <span class="eyebrow">24H OPERATING CYCLE</span>
+      <strong id="day-clock">07:00</strong>
+      <small id="day-phase">Ready for morning preparation</small>
+    </div>
+    <ol class="period-list" id="period-list">
+      <li class="period-item current" data-period="morning"><span>07:00–10:00</span><strong>Morning</strong><small>Residential → hubs</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="daytime"><span>10:00–17:00</span><strong>Daytime</strong><small>Business and leisure</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="evening"><span>17:00–22:00</span><strong>Evening</strong><small>Return and leisure flow</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="night"><span>22:00–07:00</span><strong>Night</strong><small>Collect, charge, prepare</small><b data-period-metric>Pending</b></li>
+    </ol>
+    <dl class="day-totals">
+      <div><dt>Day distance</dt><dd id="day-distance">0.0 km</dd></div>
+      <div><dt>Fleet time</dt><dd id="day-time">0.0 min</dd></div>
+      <div><dt>Charged</dt><dd id="day-charged">0</dd></div>
+      <div><dt>Slots</dt><dd id="day-progress">0 / 4</dd></div>
+    </dl>
+  </section>
+
+  <main class="workspace">
+    <aside class="control-panel panel">
+      <div class="panel-heading"><span>01</span><h2>Mission control</h2></div>
+      <p class="panel-copy">Build a feasible fleet plan, then execute it against live road conditions.</p>
+      <div class="button-stack">
+        <button class="button primary" id="day-button"><span>Start full day</span><kbd>D</kbd></button>
+        <button class="button" id="solve-button"><span>Solve current slot</span><kbd>S</kbd></button>
+        <button class="button" id="start-button"><span>Start current slot</span><kbd>↵</kbd></button>
+        <div class="button-row">
+          <button class="button compact" id="step-button">Step</button>
+          <button class="button compact" id="auto-button">Run live</button>
+        </div>
+        <button class="button ghost" id="reset-button">Reset operation</button>
+      </div>
+      <div class="section-label">NETWORK BRIEF</div>
+      <dl class="brief-list">
+        <div><dt>Period</dt><dd id="period">—</dd></div>
+        <div><dt>Stations</dt><dd id="station-count">—</dd></div>
+        <div><dt>Fleet</dt><dd id="fleet-count">—</dd></div>
+        <div><dt>Graph</dt><dd id="edge-count">—</dd></div>
+      </dl>
+      <div class="algorithm-note">
+        <span class="section-label">DECISION STACK</span>
+        <p><b>A*</b> minimum-time paths<br><b>Greedy</b> multi-trip construction<br><b>SA</b> feasible local improvement</p>
+      </div>
+      <div class="legend">
+        <span><i class="dot cyan"></i>Active route</span>
+        <span><i class="dot amber"></i>Station deficit</span>
+        <span><i class="dot red"></i>Blocked road</span>
+      </div>
+    </aside>
+
+    <section class="map-panel panel">
+      <div class="map-toolbar">
+        <div><span class="eyebrow">WEIGHTED ROAD GRAPH</span><strong id="map-caption">Awaiting network data</strong></div>
+        <div class="map-instruction">Select a road to inspect or block it</div>
+      </div>
+      <div class="map-wrap" id="map-wrap">
+        <svg id="network-map" role="img" aria-label="Live road network, station stock, and truck routes"></svg>
+        <div class="map-empty" id="map-empty">CONNECTING TO OPERATIONS SERVER</div>
+      </div>
+      <div class="metrics" aria-label="Current solution metrics">
+        <div class="metric"><span id="metric-unmet-label">UNMET TARGET</span><strong id="metric-unmet">—</strong><small>scooters</small></div>
+        <div class="metric"><span id="metric-collection-label">COLLECTION</span><strong id="metric-collection">—</strong><small>coverage</small></div>
+        <div class="metric"><span id="metric-distance-label">TOTAL DISTANCE</span><strong id="metric-distance">—</strong><small>kilometres</small></div>
+        <div class="metric"><span id="metric-makespan-label">MAKESPAN T<sub>MAX</sub></span><strong id="metric-makespan">—</strong><small>minutes</small></div>
+        <div class="metric score"><span>OBJECTIVE ↓</span><strong id="metric-score">—</strong><small>lower is better</small></div>
+      </div>
+    </section>
+
+    <aside class="incident-panel panel">
+      <div class="panel-heading"><span>02</span><h2>Road incidents</h2></div>
+      <label class="field-label" for="edge-select">ROAD SEGMENT</label>
+      <select id="edge-select"><option value="">Select an edge</option></select>
+      <div class="incident-actions">
+        <button class="button danger" id="block-button">Block road</button>
+        <button class="button ghost" id="unblock-button">Reopen</button>
+      </div>
+      <label class="field-label" for="traffic-select">LIVE TRAFFIC MULTIPLIER</label>
+      <div class="traffic-row">
+        <select id="traffic-select">
+          <option value="1">1.0× — clear</option>
+          <option value="1.5">1.5× — busy</option>
+          <option value="2">2.0× — heavy</option>
+          <option value="3">3.0× — severe</option>
+        </select>
+        <button class="button compact" id="traffic-button">Apply</button>
+      </div>
+      <div class="event-heading"><span class="section-label">EVENT LOG</span><span id="event-count">0 events</span></div>
+      <ol class="event-log" id="event-log"><li class="quiet">No operational events yet.</li></ol>
+    </aside>
+
+    <section class="routes-panel panel">
+      <div class="routes-heading"><div class="panel-heading"><span>03</span><h2>Route sheets</h2></div><p>Actions at each station: pickup · drop · collect</p></div>
+      <div class="route-list" id="route-list"><div class="empty-state">Solve the scenario to generate allocation plans and van route sheets.</div></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>
