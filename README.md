@@ -1,6 +1,6 @@
 # Scooter Speedrun
 
-A modular prototype for the **Smart rebalancing and routing of shared scooters** hackathon. It builds feasible van allocation plans, computes minimum-time routes, executes and validates every scooter movement, evaluates the shared benchmark corpus, and demonstrates live road closures with A* replanning.
+A modular prototype for the **Smart rebalancing and routing of shared scooters** hackathon. It builds feasible van allocation plans, computes minimum-time routes, executes and validates every scooter movement, evaluates the shared benchmark corpus, and runs a complete 24-hour operating cycle with customer demand, live A* replanning, night collection, and charging.
 
 ## Implemented vertical slice
 
@@ -11,7 +11,8 @@ A modular prototype for the **Smart rebalancing and routing of shared scooters**
 - **Metrics:** unmet demand, mandatory collection, total distance, total vehicle time, makespan, and the exact benchmark score.
 - **Benchmark integration:** strict solution JSON, unmodified external `evaluate()`, `ours / greedy / no_op` comparisons, CSV rows, grouped summaries, saved solutions, and per-case errors.
 - **Dynamic simulation:** period and live traffic multipliers, road blocking/reopening, local path replanning, old/new path logs, and explicit stuck states.
-- **Demo:** responsive browser dashboard, route sheets, live map, incident controls, event log, and a standard-library REST API.
+- **Full operating day:** Morning, Daytime, Evening, and Night profiles; conserved customer trips; stock carried between slots; replanning before every slot; night collection, charging, and next-morning preparation.
+- **Demo:** responsive browser dashboard, four-period timeline, cumulative and per-slot metrics, route sheets with live distance/time, live map, incident controls, event log, and a standard-library REST API.
 
 The module boundaries and interaction contracts are defined in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -32,13 +33,16 @@ python3 -m scooter_rebalancing serve
 
 Open `http://127.0.0.1:8000`.
 
-A useful incident demonstration:
+A complete incident-enabled day demonstration:
 
-1. Click **Solve plan**.
-2. Click **Start simulation**.
-3. Select an edge from the cyan active path on the map, before executing that leg.
-4. Click **Block road**. The event log records the old path and the new A* detour.
-5. Click **Run live** or **Step** to execute the operation.
+1. Click **Start full day** (or press `D`). Morning rebalancing is planned automatically.
+2. Select an edge from the cyan active path on the map, before executing that leg.
+3. Click **Block road**. The event log records the old path and the new A* detour.
+4. Click **Step** for one station/transition at a time, or **Run live** to execute continuously. **Pause** stops live execution without losing state.
+5. Follow the timeline through Daytime, Evening, and Night. Blocked roads and live traffic settings persist across slot boundaries.
+6. At **DAY COMPLETE**, inspect cumulative distance/time, charged scooters, per-slot metrics, and station stock against the next-morning targets.
+
+Use **Solve current slot** and **Start current slot** only for the original independent single-period workflow. **Reset operation** clears either mode.
 
 The demo can also be started without installing the package:
 
@@ -46,6 +50,25 @@ The demo can also be started without installing the package:
 PYTHONPATH=src python3 -m scooter_rebalancing serve \
   --scenario examples/graph_demo.json --port 8000
 ```
+
+## Full operating day
+
+`examples/graph_demo.json` contains 180 scooters, seven stations, two initially empty vans with capacity 10, period-dependent weights for every road, and a `day_schedule` with four slots:
+
+| Slot | Time | Operating behavior |
+|---|---|---|
+| Morning | 07:00–10:00 | Residential-to-hub customer flow |
+| Daytime | 10:00–17:00 | Business and leisure flow |
+| Evening | 17:00–22:00 | Return and leisure flow |
+| Night | 22:00–07:00 | Low-battery collection, charging, and morning preparation |
+
+Each station profile defines `target`, `collection_required`, `rentals`, `returns_charged`, and `returns_low`. For each slot, total rentals across all stations must equal charged plus low-battery returns, so customer movement cannot create or destroy scooters. At each station, charged stock changes by `−rentals + returns_charged`; low-battery stock increases by `returns_low`.
+
+Before each slot, `DaySimulation` derives a new immutable `Scenario` from carried station stock and the current road state, runs the existing planner, and executes the resulting routes through the same `Simulation` used by the single-slot demo. After the routes finish, the next step applies that slot's customer demand. Depot inventory is carried separately as charged and low-battery stock.
+
+Before night rebalancing, previously collected scooters are charged and distributed to stations using `charging_return_weights` and largest-remainder rounding. Night collection covers every remaining low-battery scooter. Scooters collected during night routes are charged at day completion and retained at the depot as ready stock. The final map compares station stock with Morning targets, making next-morning readiness explicit.
+
+The top timeline reports cumulative day distance, fleet time, charging, and completed slots. The five metric cards below the map remain slot-specific; completed slots retain their own distance and unmet-target summaries in the timeline.
 
 ## Solve one scenario
 
@@ -101,7 +124,7 @@ PYTHONPATH=src SCOOTER_BENCHMARK_ROOT=/path/to/benchmarks \
   python3 -m unittest discover -v
 ```
 
-The tests cover execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, dynamic replanning, orchestration, strict export, and representative external benchmark cases.
+The 24-test suite covers execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, dynamic replanning, full-day stock conservation, demand flow, night charging, incident persistence, next-morning readiness, orchestration, strict export, and representative external benchmark cases.
 
 ### Verified corpus result
 
@@ -122,8 +145,9 @@ All 331 easy cases reached zero unmet target. The hard-corpus result includes it
 | `GET` | `/api/simulation/state` | Return scenario, solution, and simulation snapshot |
 | `POST` | `/api/scenarios/load` | Load a named JSON file from the examples directory |
 | `POST` | `/api/solve` | Build and validate a plan |
-| `POST` | `/api/simulation/start` | Start from the current plan |
-| `POST` | `/api/simulation/step` | Execute one station stop or final return |
+| `POST` | `/api/simulation/start` | Start the independent current-slot simulation from the current plan |
+| `POST` | `/api/simulation/start-day` | Start at 07:00 and automatically plan all four slots with persistent stock |
+| `POST` | `/api/simulation/step` | Execute one station stop/final return, or one full-day period transition |
 | `POST` | `/api/simulation/block-edge` | Block an edge and replan an affected next leg |
 | `POST` | `/api/simulation/unblock-edge` | Reopen an edge and retry a stuck route |
 | `POST` | `/api/simulation/change-traffic` | Set a positive live travel-time multiplier |
@@ -155,6 +179,7 @@ The scenario weights remain configurable. `total_vehicle_minutes` is the sum of 
 
 - The external benchmark executes routes sequentially; this implementation preserves that order exactly.
 - Incidents are applied between leg traversals. The UI may animate a leg, but domain state changes only at discrete stops.
+- Customer demand is applied as one conserved aggregate transition after a slot's rebalancing routes finish; the simulation does not model individual customer timestamps.
 - Replanning is local to the next leg. Global task reoptimization after an incident is future work.
 - If an incident makes a route unreachable or exceeds its remaining resource budget, the simulation reports `stuck`; it never teleports a truck or hides a constraint violation.
 - A global scooter shortage produces the best feasible partial plan, not an error.
