@@ -1,6 +1,7 @@
 {
   "benchmark": {
-    "corpus_version": 1,
+    "corpus_version": 2,
+    "routing_mode": "explicit_edge_ids",
     "solver_config": {
       "random_seed": 42,
       "time_budget_ms": 250,
@@ -10,231 +11,224 @@
     "comparison_runs": 3000,
     "planner_failures": 0,
     "strict_solutions": 1000,
+    "complete_solutions": 1000,
     "complete_route_sheets": 1000,
-    "suite_runtime_ms": 57918.223230000876,
+    "suite_runtime_ms": 129084.56329699993,
+    "manifest_verified": true,
+    "manifest_sha256": "2d565e01863157d43734cd97a441672a9371c2cdd3b79d333221d0c687b72db6",
+    "evaluator_sha256": "20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec432e09",
     "ours_vs_greedy": {
-      "better": 992,
-      "tie": 8
+      "better": 950,
+      "tie": 50,
+      "worse": 0,
+      "incomplete_ours": 0,
+      "incomplete_greedy": 0
+    },
+    "makespan_ours_vs_greedy": {
+      "better": 431,
+      "tie": 72,
+      "worse": 497,
+      "average_delta_minutes": 2.465700000000001
     },
     "difficulty": {
       "easy": {
         "ours": {
           "runs": 331,
-          "average_score": 32.48195571747148,
-          "average_distance_km": 32.48195571747148,
-          "average_unmet_target": 0.0,
-          "average_uncollected": 0.0,
-          "average_makespan_minutes": 74.61916988357227
+          "complete": 331,
+          "average_distance_km": 15.549003021148037,
+          "average_makespan_minutes": 23.006827794561936,
+          "average_vehicle_minutes": 36.990181268882175,
+          "average_unmet_target": 0.0
         },
         "greedy": {
           "runs": 331,
-          "average_score": 38.2695366601046,
-          "average_distance_km": 38.2695366601046,
-          "average_unmet_target": 0.0,
-          "average_uncollected": 0.0,
-          "average_makespan_minutes": 94.80311727132457
+          "complete": 331,
+          "average_distance_km": 18.271993957703927,
+          "average_makespan_minutes": 24.862567975830817,
+          "average_vehicle_minutes": 43.249305135951666,
+          "average_unmet_target": 0.0
         },
         "no_op": {
           "runs": 331,
-          "average_score": 3048.3383685800604,
-          "average_distance_km": 0.0,
-          "average_unmet_target": 26.048338368580062,
-          "average_uncollected": 8.870090634441087,
-          "average_makespan_minutes": 0.0
+          "complete": 0,
+          "average_distance_km": null,
+          "average_makespan_minutes": null,
+          "average_vehicle_minutes": null,
+          "average_unmet_target": 21.98489425981873
         },
         "ours_improvement_vs_greedy_percent": {
-          "score": 15.123206204549072,
-          "distance": 15.123206204549072
-        },
-        "coverage": {
-          "zero_unmet_target": 331,
-          "zero_uncollected": 331,
-          "cases": 331
+          "distance": 14.902538512540442,
+          "makespan": 7.463992388368201
         }
       },
       "medium": {
         "ours": {
           "runs": 330,
-          "average_score": 1406.2545464133932,
-          "average_distance_km": 133.07272823157498,
-          "average_unmet_target": 6.760606060606061,
-          "average_uncollected": 11.942424242424243,
-          "average_makespan_minutes": 135.89129535610732
+          "complete": 330,
+          "average_distance_km": 64.98712121212121,
+          "average_makespan_minutes": 64.53860606060607,
+          "average_vehicle_minutes": 152.1979696969697,
+          "average_unmet_target": 0.0
         },
         "greedy": {
           "runs": 330,
-          "average_score": 1558.7988775401316,
-          "average_distance_km": 159.25342299467707,
-          "average_unmet_target": 10.357575757575757,
-          "average_uncollected": 7.275757575757575,
-          "average_makespan_minutes": 145.92960114175966
+          "complete": 330,
+          "average_distance_km": 71.72121212121212,
+          "average_makespan_minutes": 61.73009090909091,
+          "average_vehicle_minutes": 167.20012121212122,
+          "average_unmet_target": 0.0
         },
         "no_op": {
           "runs": 330,
-          "average_score": 9234.69696969697,
-          "average_distance_km": 0.0,
-          "average_unmet_target": 79.02121212121212,
-          "average_uncollected": 26.651515151515152,
-          "average_makespan_minutes": 0.0
+          "complete": 0,
+          "average_distance_km": null,
+          "average_makespan_minutes": null,
+          "average_vehicle_minutes": null,
+          "average_unmet_target": 47.96363636363636
         },
         "ours_improvement_vs_greedy_percent": {
-          "score": 9.786017511602363,
-          "distance": 16.43964335006925
-        },
-        "coverage": {
-          "zero_unmet_target": 11,
-          "zero_uncollected": 248,
-          "cases": 330
+          "distance": 9.389259760013523,
+          "makespan": -4.549669553623725
         }
       },
       "hard": {
         "ours": {
           "runs": 330,
-          "average_score": 12052.229542545703,
-          "average_distance_km": 314.95681527297603,
-          "average_unmet_target": 88.57272727272728,
-          "average_uncollected": 57.6,
-          "average_makespan_minutes": 174.32663538912254
+          "complete": 330,
+          "average_distance_km": 209.98351515151515,
+          "average_makespan_minutes": 118.5930606060606,
+          "average_vehicle_minutes": 486.73593939393936,
+          "average_unmet_target": 0.0
         },
         "greedy": {
           "runs": 330,
-          "average_score": 12469.249006076163,
-          "average_distance_km": 350.915672742829,
-          "average_unmet_target": 98.97272727272727,
-          "average_uncollected": 44.42121212121212,
-          "average_makespan_minutes": 178.4542871251293
+          "complete": 330,
+          "average_distance_km": 216.40860606060605,
+          "average_makespan_minutes": 112.06839393939394,
+          "average_vehicle_minutes": 500.65972727272725,
+          "average_unmet_target": 0.0
         },
         "no_op": {
           "runs": 330,
-          "average_score": 27160.151515151516,
-          "average_distance_km": 0.0,
-          "average_unmet_target": 235.8090909090909,
-          "average_uncollected": 71.58484848484848,
-          "average_makespan_minutes": 0.0
+          "complete": 0,
+          "average_distance_km": null,
+          "average_makespan_minutes": null,
+          "average_vehicle_minutes": null,
+          "average_unmet_target": 65.97878787878788
         },
         "ours_improvement_vs_greedy_percent": {
-          "score": 3.344383156734215,
-          "distance": 10.247150601394099
-        },
-        "coverage": {
-          "zero_unmet_target": 0,
-          "zero_uncollected": 248,
-          "cases": 330
+          "distance": 2.9689627533997065,
+          "makespan": -5.822039950171121
         }
       },
       "edge": {
         "ours": {
           "runs": 9,
-          "average_score": 113.11111111111111,
-          "average_distance_km": 2.0,
-          "average_unmet_target": 1.1111111111111112,
-          "average_uncollected": 0.0,
-          "average_makespan_minutes": 5.555555555555555
+          "complete": 9,
+          "average_distance_km": 2.9555555555555557,
+          "average_makespan_minutes": 5.333333333333333,
+          "average_vehicle_minutes": 6.444444444444445,
+          "average_unmet_target": 0.0
         },
         "greedy": {
           "runs": 9,
-          "average_score": 113.33333333333333,
-          "average_distance_km": 2.2222222222222223,
-          "average_unmet_target": 1.1111111111111112,
-          "average_uncollected": 0.0,
-          "average_makespan_minutes": 6.0
+          "complete": 9,
+          "average_distance_km": 2.9555555555555557,
+          "average_makespan_minutes": 5.333333333333333,
+          "average_vehicle_minutes": 6.444444444444445,
+          "average_unmet_target": 0.0
         },
         "no_op": {
           "runs": 9,
-          "average_score": 244.44444444444446,
+          "complete": 1,
           "average_distance_km": 0.0,
-          "average_unmet_target": 2.2222222222222223,
-          "average_uncollected": 0.4444444444444444,
-          "average_makespan_minutes": 0.0
+          "average_makespan_minutes": 0.0,
+          "average_vehicle_minutes": 0.0,
+          "average_unmet_target": 8.222222222222221
         },
         "ours_improvement_vs_greedy_percent": {
-          "score": 0.19607843137254205,
-          "distance": 10.000000000000004
-        },
-        "coverage": {
-          "zero_unmet_target": 5,
-          "zero_uncollected": 9,
-          "cases": 9
+          "distance": 0.0,
+          "makespan": 0.0
         }
       }
     },
     "representative_cases": {
-      "easy_night_s102": {
+      "easy_daytime_s11": {
         "ours": {
-          "score": 36.206456859482216,
-          "distance_km": 36.206456859482216,
+          "complete": true,
+          "distance_km": 12.27,
+          "makespan_minutes": 22.37,
+          "vehicle_minutes": 26.47,
           "unmet_target": 0,
-          "uncollected": 0,
-          "vehicle_minutes": 135.41291371896443,
-          "makespan_minutes": 70.8801354771289
+          "reroute_count": 0
         },
         "greedy": {
-          "score": 49.536074684116045,
-          "distance_km": 49.536074684116045,
+          "complete": true,
+          "distance_km": 18.299999999999997,
+          "makespan_minutes": 22.96,
+          "vehicle_minutes": 38.2,
           "unmet_target": 0,
-          "uncollected": 0,
-          "vehicle_minutes": 162.0721493682321,
-          "makespan_minutes": 113.07032276681622
+          "reroute_count": 0
         },
         "no_op": {
-          "score": 4600.0,
+          "complete": false,
           "distance_km": 0.0,
-          "unmet_target": 29,
-          "uncollected": 34,
+          "makespan_minutes": 0.0,
           "vehicle_minutes": 0.0,
-          "makespan_minutes": 0.0
+          "unmet_target": 22,
+          "reroute_count": 0
         }
       },
-      "medium_daytime_s100": {
+      "edge_closure_detour": {
         "ours": {
-          "score": 740.3778524208551,
-          "distance_km": 140.37785242085505,
-          "unmet_target": 6,
-          "uncollected": 0,
-          "vehicle_minutes": 364.7557048417101,
-          "makespan_minutes": 131.86619784548242
+          "complete": true,
+          "distance_km": 4.9,
+          "makespan_minutes": 8.0,
+          "vehicle_minutes": 11.0,
+          "unmet_target": 0,
+          "reroute_count": 0
         },
         "greedy": {
-          "score": 771.6779352988636,
-          "distance_km": 171.67793529886364,
-          "unmet_target": 6,
-          "uncollected": 0,
-          "vehicle_minutes": 427.3558705977273,
-          "makespan_minutes": 148.7824653796999
+          "complete": true,
+          "distance_km": 4.9,
+          "makespan_minutes": 8.0,
+          "vehicle_minutes": 11.0,
+          "unmet_target": 0,
+          "reroute_count": 0
         },
         "no_op": {
-          "score": 9000.0,
+          "complete": false,
           "distance_km": 0.0,
-          "unmet_target": 90,
-          "uncollected": 0,
+          "makespan_minutes": 0.0,
           "vehicle_minutes": 0.0,
-          "makespan_minutes": 0.0
+          "unmet_target": 12,
+          "reroute_count": 0
         }
       },
-      "hard_morning_s100": {
+      "hard_morning_s63": {
         "ours": {
-          "score": 4685.305689604249,
-          "distance_km": 285.3056896042489,
-          "unmet_target": 44,
-          "uncollected": 0,
-          "vehicle_minutes": 724.6113792084979,
-          "makespan_minutes": 179.7849293688201
+          "complete": true,
+          "distance_km": 210.80000000000004,
+          "makespan_minutes": 127.09000000000002,
+          "vehicle_minutes": 545.3199999999999,
+          "unmet_target": 0,
+          "reroute_count": 0
         },
         "greedy": {
-          "score": 4751.756417181062,
-          "distance_km": 351.75641718106147,
-          "unmet_target": 44,
-          "uncollected": 0,
-          "vehicle_minutes": 857.5128343621229,
-          "makespan_minutes": 179.08526084668694
+          "complete": true,
+          "distance_km": 215.36000000000004,
+          "makespan_minutes": 118.67999999999999,
+          "vehicle_minutes": 558.24,
+          "unmet_target": 0,
+          "reroute_count": 0
         },
         "no_op": {
-          "score": 19800.0,
+          "complete": false,
           "distance_km": 0.0,
-          "unmet_target": 198,
-          "uncollected": 0,
+          "makespan_minutes": 0.0,
           "vehicle_minutes": 0.0,
-          "makespan_minutes": 0.0
+          "unmet_target": 66,
+          "reroute_count": 0
         }
       }
     }
@@ -378,12 +372,15 @@
     ]
   },
   "verification": {
-    "python_tests_passed": 28,
+    "python_tests_passed": 32,
     "external_evaluator_modified": false,
     "browser_console_errors": 0,
     "browser_console_warnings": 0,
     "mobile_horizontal_overflow": false,
     "route_replanning_event_observed": true,
-    "global_optimality_certified": false
+    "global_optimality_certified": false,
+    "benchmark_v2_tests_passed": 12,
+    "benchmark_manifest_verified": true,
+    "explicit_paths_on_every_v2_leg": true
   }
 }
