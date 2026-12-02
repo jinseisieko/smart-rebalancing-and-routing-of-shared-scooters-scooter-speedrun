@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 import time
+from dataclasses import asdict
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -110,6 +111,27 @@ class BenchmarkRunner:
                 raise ValueError("Internal and external scores disagree")
             metrics = _metric_row(external_metrics)
             metrics["makespan_minutes"] = internal_metrics.makespan_minutes
+            exported_stops = {
+                route["truck_id"]: route["stops"] for route in solution["routes"]
+            }
+            route_sheet = {
+                "case_id": case_id,
+                "difficulty": difficulty,
+                "period": period,
+                "status": "ok",
+                "solution": solution,
+                "metrics": metrics,
+                "routes": [
+                    {
+                        "truck_id": route.truck_id,
+                        "stops": exported_stops[route.truck_id],
+                        "distance_km": route.distance_km,
+                        "minutes": route.minutes,
+                        "paths": [asdict(path) for path in route.paths],
+                    }
+                    for route in internal.state.completed_routes
+                ],
+            }
             return CaseRunResult(
                 case_id=case_id,
                 difficulty=difficulty,
@@ -118,6 +140,7 @@ class BenchmarkRunner:
                 solution=solution,
                 metrics=metrics,
                 runtime_ms=(time.perf_counter() - started) * 1000,
+                route_sheet=route_sheet,
             )
         except (ValueError, KeyError, TypeError, OSError, ImportError) as error:
             return CaseRunResult(
@@ -144,6 +167,8 @@ class BenchmarkRunner:
         output_dir.mkdir(parents=True, exist_ok=True)
         solutions_dir = output_dir / "solutions"
         solutions_dir.mkdir(exist_ok=True)
+        route_sheets_dir = output_dir / "route_sheets"
+        route_sheets_dir.mkdir(exist_ok=True)
         suite = SuiteResult()
         for path in paths:
             ours = self.run_case(path)
@@ -162,6 +187,11 @@ class BenchmarkRunner:
                 suite.rows.append(row)
                 (solutions_dir / f"{ours.case_id}.ours.json").write_text(
                     json.dumps(ours.solution, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                assert ours.route_sheet is not None
+                (route_sheets_dir / f"{ours.case_id}.route-sheet.json").write_text(
+                    json.dumps(ours.route_sheet, indent=2) + "\n",
                     encoding="utf-8",
                 )
             else:
@@ -210,6 +240,7 @@ class BenchmarkRunner:
         suite.runtime_ms = (time.perf_counter() - started) * 1000
         summary = suite.to_dict()
         summary["cases"] = len(paths)
+        summary["route_sheets"] = len(list(route_sheets_dir.glob("*.route-sheet.json")))
         summary["corpus_version"] = 1
         summary["evaluator"] = str(self.evaluator_path)
         summary["solver_config"] = {

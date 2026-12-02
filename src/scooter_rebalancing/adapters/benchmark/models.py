@@ -18,6 +18,7 @@ class CaseRunResult:
     metrics: dict[str, Any] | None = None
     runtime_ms: float = 0.0
     error: str | None = None
+    route_sheet: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
