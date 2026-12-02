@@ -1,0 +1,68 @@
+"""Dynamic graph execution and incident-response tests."""
+
+from __future__ import annotations
+
+import unittest
+from pathlib import Path
+
+from scooter_rebalancing.adapters.input import GraphLoader
+from scooter_rebalancing.core import NetworkState, SolverConfig
+from scooter_rebalancing.planner import HeuristicPlanner
+from scooter_rebalancing.routing import GraphRouter
+from scooter_rebalancing.simulation import Simulation
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+class SimulationTests(unittest.TestCase):
+    def setUp(self):
+        loaded = GraphLoader().load(PROJECT_ROOT / "examples" / "graph_demo.json")
+        self.scenario = loaded.scenario
+        self.router = GraphRouter(self.scenario.places, loaded.road_network)
+        self.state = NetworkState(period=self.scenario.period)
+        self.plan = HeuristicPlanner().plan(
+            self.scenario,
+            self.router,
+            self.state,
+            SolverConfig(time_budget_ms=80, max_iterations=20),
+        )
+
+    def test_blocked_road_replans_and_completes(self):
+        simulation = Simulation(self.router)
+        view = simulation.start(self.scenario, self.plan, self.state)
+        self.assertEqual(view.paths[-1]["edge_ids"], ["e01"])
+        view = simulation.block_edge("e01")
+        replans = [event for event in view.events if event["kind"] == "route_replanned"]
+        self.assertEqual(len(replans), 1)
+        self.assertNotIn("e01", replans[0]["details"]["new_edge_ids"])
+        self.assertIn("e01", view.blocked_edges)
+        for _ in range(100):
+            if view.status != "running":
+                break
+            view = simulation.step()
+        self.assertEqual(view.status, "completed", view.events[-3:])
+        self.assertGreater(view.metrics["total_distance_km"], 0)
+
+    def test_unreachable_next_leg_marks_truck_stuck(self):
+        simulation = Simulation(self.router)
+        view = simulation.start(self.scenario, self.plan, self.state)
+        # Isolate the library's node while the first preview targets it.
+        for edge_id in ("e01", "e12", "e14"):
+            view = simulation.block_edge(edge_id)
+        self.assertEqual(view.status, "stuck")
+        self.assertIsNone(simulation.preview)
+        view = simulation.unblock_edge("e01")
+        self.assertEqual(view.status, "running")
+        self.assertIsNotNone(simulation.preview)
+
+    def test_traffic_change_increments_revision(self):
+        simulation = Simulation(self.router)
+        view = simulation.start(self.scenario, self.plan, self.state)
+        view = simulation.change_traffic("e01", 2.0)
+        self.assertEqual(view.network_revision, 1)
+        self.assertEqual(view.traffic_multipliers["e01"], 2.0)
+        self.assertTrue(any(event["kind"] == "traffic_changed" for event in view.events))
+
+
+if __name__ == "__main__":
+    unittest.main()
