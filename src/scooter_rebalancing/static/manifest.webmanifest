@@ -1,0 +1,12 @@
+{
+  "name": "Scooter Ops — Rebalancing Control",
+  "short_name": "Scooter Ops",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080d12",
+  "theme_color": "#0b1117",
+  "description": "Smart scooter rebalancing, weighted routing, and live incident replanning.",
+  "icons": [
+    {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
