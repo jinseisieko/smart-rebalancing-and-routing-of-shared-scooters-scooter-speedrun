@@ -1,4 +1,4 @@
-"""Shared sequential execution model for planning, validation, and benchmarks."""
+"""Shared sequential execution model for planning and validation."""
 
 from __future__ import annotations
 
@@ -123,7 +123,7 @@ def _apply_stop(
     if stop.drop > truck.load_ready:
         raise _Violation(f"{truck.id}: drop exceeds charged load")
 
-    # This order is part of the external benchmark contract.
+    # A shared order keeps planning and live execution consistent.
     truck.load_ready -= stop.drop
     station.available += stop.drop
     if stop.pickup > station.available or stop.collect > station.low_battery:
@@ -174,7 +174,7 @@ def _replay_route(
         _travel(scenario, router, network_state, truck, stop.place_id, replay)
         _apply_stop(scenario, state, truck, stop, replay)
 
-    # Return and final unloading are implicit, exactly as in evaluate().
+    # Return and final unloading are implicit in every route.
     _travel(scenario, router, network_state, truck, scenario.depot_place_id, replay)
     _unload_at_depot(scenario, state, truck, replay)
     travel_minutes = sum(path.travel_minutes for path in replay.paths)

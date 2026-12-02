@@ -49,7 +49,7 @@ EXPECTED_PERIODS = (
 
 
 def parse_day_schedule(raw: dict[str, Any], station_ids: set[str]) -> DaySchedule:
-    """Read the optional graph-scenario extension without affecting benchmark inputs."""
+    """Read and validate the optional full-day graph-scenario extension."""
 
     schedule_raw = raw.get("day_schedule")
     if not isinstance(schedule_raw, dict):
