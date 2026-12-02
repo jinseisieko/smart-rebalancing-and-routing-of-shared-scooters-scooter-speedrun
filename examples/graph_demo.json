@@ -1,5 +1,5 @@
 {
-  "id": "innopolis_morning_demo",
+  "id": "innopolis_full_day_demo",
   "period": "morning",
   "service_minutes_per_scooter": 0.35,
   "weights": {
@@ -8,42 +8,529 @@
     "distance_km": 1
   },
   "nodes": [
-    {"id": "n0", "x_km": 0, "y_km": 0},
-    {"id": "n1", "x_km": 2, "y_km": 0},
-    {"id": "n2", "x_km": 4, "y_km": 0},
-    {"id": "n3", "x_km": 0, "y_km": 2},
-    {"id": "n4", "x_km": 2, "y_km": 2},
-    {"id": "n5", "x_km": 4, "y_km": 2},
-    {"id": "n6", "x_km": 0, "y_km": 4},
-    {"id": "n7", "x_km": 2, "y_km": 4},
-    {"id": "n8", "x_km": 4, "y_km": 4}
+    {
+      "id": "n0",
+      "x_km": 0,
+      "y_km": 0
+    },
+    {
+      "id": "n1",
+      "x_km": 2,
+      "y_km": 0
+    },
+    {
+      "id": "n2",
+      "x_km": 4,
+      "y_km": 0
+    },
+    {
+      "id": "n3",
+      "x_km": 0,
+      "y_km": 2
+    },
+    {
+      "id": "n4",
+      "x_km": 2,
+      "y_km": 2
+    },
+    {
+      "id": "n5",
+      "x_km": 4,
+      "y_km": 2
+    },
+    {
+      "id": "n6",
+      "x_km": 0,
+      "y_km": 4
+    },
+    {
+      "id": "n7",
+      "x_km": 2,
+      "y_km": 4
+    },
+    {
+      "id": "n8",
+      "x_km": 4,
+      "y_km": 4
+    }
   ],
   "edges": [
-    {"id": "e01", "from_node": "n0", "to_node": "n1", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e12", "from_node": "n1", "to_node": "n2", "distance_km": 2, "base_travel_minutes": 4, "period_multipliers": {"morning": 1.4}},
-    {"id": "e03", "from_node": "n0", "to_node": "n3", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e14", "from_node": "n1", "to_node": "n4", "distance_km": 2.1, "base_travel_minutes": 4.5},
-    {"id": "e25", "from_node": "n2", "to_node": "n5", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e34", "from_node": "n3", "to_node": "n4", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e45", "from_node": "n4", "to_node": "n5", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e36", "from_node": "n3", "to_node": "n6", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e47", "from_node": "n4", "to_node": "n7", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e58", "from_node": "n5", "to_node": "n8", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e67", "from_node": "n6", "to_node": "n7", "distance_km": 2, "base_travel_minutes": 4},
-    {"id": "e78", "from_node": "n7", "to_node": "n8", "distance_km": 2, "base_travel_minutes": 4}
+    {
+      "id": "e01",
+      "from_node": "n0",
+      "to_node": "n1",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.2,
+        "daytime": 1.05,
+        "evening": 1.15,
+        "night": 0.8
+      }
+    },
+    {
+      "id": "e12",
+      "from_node": "n1",
+      "to_node": "n2",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.4,
+        "daytime": 1.1,
+        "evening": 1.2,
+        "night": 0.85
+      }
+    },
+    {
+      "id": "e03",
+      "from_node": "n0",
+      "to_node": "n3",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.1,
+        "daytime": 1.05,
+        "evening": 1.25,
+        "night": 0.85
+      }
+    },
+    {
+      "id": "e14",
+      "from_node": "n1",
+      "to_node": "n4",
+      "distance_km": 2.1,
+      "base_travel_minutes": 4.5,
+      "period_multipliers": {
+        "morning": 1.25,
+        "daytime": 1.0,
+        "evening": 1.15,
+        "night": 0.8
+      }
+    },
+    {
+      "id": "e25",
+      "from_node": "n2",
+      "to_node": "n5",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.15,
+        "daytime": 1.2,
+        "evening": 1.3,
+        "night": 0.9
+      }
+    },
+    {
+      "id": "e34",
+      "from_node": "n3",
+      "to_node": "n4",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.1,
+        "daytime": 1.15,
+        "evening": 1.2,
+        "night": 0.85
+      }
+    },
+    {
+      "id": "e45",
+      "from_node": "n4",
+      "to_node": "n5",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.05,
+        "daytime": 1.25,
+        "evening": 1.35,
+        "night": 0.9
+      }
+    },
+    {
+      "id": "e36",
+      "from_node": "n3",
+      "to_node": "n6",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.1,
+        "daytime": 1.05,
+        "evening": 1.15,
+        "night": 0.8
+      }
+    },
+    {
+      "id": "e47",
+      "from_node": "n4",
+      "to_node": "n7",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.2,
+        "daytime": 1.15,
+        "evening": 1.1,
+        "night": 0.85
+      }
+    },
+    {
+      "id": "e58",
+      "from_node": "n5",
+      "to_node": "n8",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.05,
+        "daytime": 1.2,
+        "evening": 1.25,
+        "night": 0.9
+      }
+    },
+    {
+      "id": "e67",
+      "from_node": "n6",
+      "to_node": "n7",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.15,
+        "daytime": 1.0,
+        "evening": 1.1,
+        "night": 0.8
+      }
+    },
+    {
+      "id": "e78",
+      "from_node": "n7",
+      "to_node": "n8",
+      "distance_km": 2,
+      "base_travel_minutes": 4,
+      "period_multipliers": {
+        "morning": 1.05,
+        "daytime": 1.1,
+        "evening": 1.2,
+        "night": 0.85
+      }
+    }
   ],
-  "depot": {"id": "depot", "node_id": "n0"},
+  "depot": {
+    "id": "depot",
+    "node_id": "n0"
+  },
   "stations": [
-    {"id": "library", "node_id": "n1", "kind": "surplus", "available": 12, "low_battery": 1, "target": 4, "collection_required": 1},
-    {"id": "plaza", "node_id": "n2", "kind": "deficit", "available": 1, "low_battery": 0, "target": 7, "collection_required": 0},
-    {"id": "university", "node_id": "n3", "kind": "surplus", "available": 7, "low_battery": 2, "target": 4, "collection_required": 2},
-    {"id": "sports_park", "node_id": "n5", "kind": "deficit", "available": 3, "low_battery": 1, "target": 6, "collection_required": 1},
-    {"id": "market", "node_id": "n6", "kind": "collection", "available": 3, "low_battery": 5, "target": 4, "collection_required": 4},
-    {"id": "campus", "node_id": "n7", "kind": "deficit", "available": 2, "low_battery": 0, "target": 6, "collection_required": 0},
-    {"id": "hospital", "node_id": "n8", "kind": "balanced", "available": 5, "low_battery": 1, "target": 5, "collection_required": 1}
+    {
+      "id": "library",
+      "node_id": "n1",
+      "kind": "transport_hub",
+      "available": 20,
+      "low_battery": 2,
+      "target": 25,
+      "collection_required": 2
+    },
+    {
+      "id": "plaza",
+      "node_id": "n2",
+      "kind": "business",
+      "available": 15,
+      "low_battery": 2,
+      "target": 20,
+      "collection_required": 2
+    },
+    {
+      "id": "university",
+      "node_id": "n3",
+      "kind": "university",
+      "available": 18,
+      "low_battery": 3,
+      "target": 35,
+      "collection_required": 3
+    },
+    {
+      "id": "sports_park",
+      "node_id": "n5",
+      "kind": "park",
+      "available": 17,
+      "low_battery": 4,
+      "target": 20,
+      "collection_required": 4
+    },
+    {
+      "id": "market",
+      "node_id": "n6",
+      "kind": "shopping",
+      "available": 15,
+      "low_battery": 3,
+      "target": 15,
+      "collection_required": 3
+    },
+    {
+      "id": "campus",
+      "node_id": "n7",
+      "kind": "residential",
+      "available": 55,
+      "low_battery": 4,
+      "target": 25,
+      "collection_required": 4
+    },
+    {
+      "id": "hospital",
+      "node_id": "n8",
+      "kind": "transport_hub",
+      "available": 20,
+      "low_battery": 2,
+      "target": 20,
+      "collection_required": 2
+    }
   ],
   "trucks": [
-    {"id": "van_alpha", "capacity": 8, "max_distance_km": 70, "shift_minutes": 150},
-    {"id": "van_beta", "capacity": 8, "max_distance_km": 70, "shift_minutes": 150}
-  ]
+    {
+      "id": "van_alpha",
+      "capacity": 10,
+      "max_distance_km": 300,
+      "shift_minutes": 320
+    },
+    {
+      "id": "van_beta",
+      "capacity": 10,
+      "max_distance_km": 300,
+      "shift_minutes": 320
+    }
+  ],
+  "day_schedule": {
+    "charging_return_weights": {
+      "campus": 0.5,
+      "hospital": 0.3,
+      "library": 0.2
+    },
+    "periods": [
+      {
+        "id": "morning",
+        "label": "Morning",
+        "start_minute": 420,
+        "end_minute": 600,
+        "stations": {
+          "campus": {
+            "target": 25,
+            "collection_required": 4,
+            "rentals": 25,
+            "returns_charged": 2,
+            "returns_low": 1
+          },
+          "hospital": {
+            "target": 20,
+            "collection_required": 2,
+            "rentals": 5,
+            "returns_charged": 4,
+            "returns_low": 1
+          },
+          "library": {
+            "target": 25,
+            "collection_required": 2,
+            "rentals": 4,
+            "returns_charged": 7,
+            "returns_low": 0
+          },
+          "university": {
+            "target": 35,
+            "collection_required": 3,
+            "rentals": 5,
+            "returns_charged": 17,
+            "returns_low": 1
+          },
+          "plaza": {
+            "target": 20,
+            "collection_required": 2,
+            "rentals": 2,
+            "returns_charged": 4,
+            "returns_low": 0
+          },
+          "sports_park": {
+            "target": 20,
+            "collection_required": 4,
+            "rentals": 1,
+            "returns_charged": 2,
+            "returns_low": 0
+          },
+          "market": {
+            "target": 15,
+            "collection_required": 3,
+            "rentals": 0,
+            "returns_charged": 3,
+            "returns_low": 0
+          }
+        }
+      },
+      {
+        "id": "daytime",
+        "label": "Daytime",
+        "start_minute": 600,
+        "end_minute": 1020,
+        "stations": {
+          "campus": {
+            "target": 15,
+            "collection_required": 0,
+            "rentals": 6,
+            "returns_charged": 2,
+            "returns_low": 0
+          },
+          "hospital": {
+            "target": 20,
+            "collection_required": 0,
+            "rentals": 4,
+            "returns_charged": 3,
+            "returns_low": 1
+          },
+          "library": {
+            "target": 20,
+            "collection_required": 0,
+            "rentals": 7,
+            "returns_charged": 3,
+            "returns_low": 0
+          },
+          "university": {
+            "target": 25,
+            "collection_required": 0,
+            "rentals": 11,
+            "returns_charged": 4,
+            "returns_low": 1
+          },
+          "plaza": {
+            "target": 33,
+            "collection_required": 0,
+            "rentals": 5,
+            "returns_charged": 10,
+            "returns_low": 1
+          },
+          "sports_park": {
+            "target": 29,
+            "collection_required": 0,
+            "rentals": 3,
+            "returns_charged": 7,
+            "returns_low": 1
+          },
+          "market": {
+            "target": 15,
+            "collection_required": 0,
+            "rentals": 3,
+            "returns_charged": 5,
+            "returns_low": 1
+          }
+        }
+      },
+      {
+        "id": "evening",
+        "label": "Evening",
+        "start_minute": 1020,
+        "end_minute": 1320,
+        "stations": {
+          "campus": {
+            "target": 38,
+            "collection_required": 0,
+            "rentals": 5,
+            "returns_charged": 18,
+            "returns_low": 2
+          },
+          "hospital": {
+            "target": 24,
+            "collection_required": 0,
+            "rentals": 6,
+            "returns_charged": 4,
+            "returns_low": 0
+          },
+          "library": {
+            "target": 20,
+            "collection_required": 0,
+            "rentals": 5,
+            "returns_charged": 3,
+            "returns_low": 0
+          },
+          "university": {
+            "target": 15,
+            "collection_required": 0,
+            "rentals": 8,
+            "returns_charged": 2,
+            "returns_low": 1
+          },
+          "plaza": {
+            "target": 20,
+            "collection_required": 0,
+            "rentals": 10,
+            "returns_charged": 3,
+            "returns_low": 0
+          },
+          "sports_park": {
+            "target": 18,
+            "collection_required": 0,
+            "rentals": 5,
+            "returns_charged": 4,
+            "returns_low": 1
+          },
+          "market": {
+            "target": 17,
+            "collection_required": 0,
+            "rentals": 5,
+            "returns_charged": 5,
+            "returns_low": 1
+          }
+        }
+      },
+      {
+        "id": "night",
+        "label": "Night",
+        "start_minute": 1320,
+        "end_minute": 1860,
+        "collect_all_low": true,
+        "stations": {
+          "campus": {
+            "target": 30,
+            "collection_required": 0,
+            "rentals": 2,
+            "returns_charged": 1,
+            "returns_low": 0
+          },
+          "hospital": {
+            "target": 22,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 1,
+            "returns_low": 0
+          },
+          "library": {
+            "target": 26,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 0,
+            "returns_low": 0
+          },
+          "university": {
+            "target": 35,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 1,
+            "returns_low": 0
+          },
+          "plaza": {
+            "target": 21,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 0,
+            "returns_low": 0
+          },
+          "sports_park": {
+            "target": 19,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 2,
+            "returns_low": 1
+          },
+          "market": {
+            "target": 14,
+            "collection_required": 0,
+            "rentals": 1,
+            "returns_charged": 2,
+            "returns_low": 0
+          }
+        }
+      }
+    ]
+  }
 }

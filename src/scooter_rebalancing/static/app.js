@@ -1,7 +1,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const actionButtons = ["solve-button", "start-button", "step-button", "auto-button", "reset-button", "block-button", "unblock-button", "traffic-button"];
+const actionButtons = ["day-button", "solve-button", "start-button", "step-button", "auto-button", "reset-button", "block-button", "unblock-button", "traffic-button"];
 let snapshot = null;
 let autoTimer = null;
 let busy = false;
@@ -27,6 +27,12 @@ function showToast(message, error = false) {
 function setBusy(value) {
   busy = value;
   actionButtons.forEach((id) => { $(id).disabled = value; });
+  if (!value && snapshot) $("day-button").disabled = !snapshot.scenario.supports_full_day;
+}
+
+function stopAuto() {
+  clearInterval(autoTimer);
+  autoTimer = null;
 }
 
 async function request(path, options = {}) {
@@ -69,6 +75,55 @@ function renderMetrics() {
   $("metric-score").textContent = formatNumber(metrics.score, 1);
 }
 
+function renderDay() {
+  const simulation = snapshot.simulation;
+  const dayMode = simulation.mode === "day";
+  const supported = Boolean(snapshot.scenario.supports_full_day);
+  $("day-timeline").style.display = supported || dayMode ? "" : "none";
+  $("day-button").disabled = busy || !supported;
+  $("day-button").querySelector("span").textContent = dayMode ? "Restart full day" : "Start full day";
+
+  const metrics = simulation.day_metrics || {};
+  $("day-distance").textContent = `${formatNumber(metrics.total_distance_km || 0, 1)} km`;
+  $("day-time").textContent = `${formatNumber(metrics.total_vehicle_minutes || 0, 1)} min`;
+  $("day-charged").textContent = metrics.charged_scooters || 0;
+  $("day-progress").textContent = `${metrics.completed_periods || 0} / 4`;
+  $("day-clock").textContent = dayMode ? simulation.clock : "07:00";
+
+  const phaseText = {
+    rebalancing: `${simulation.period_label || "Morning"} rebalancing in progress`,
+    period_completed: `${simulation.period_label} complete · next step applies demand`,
+    day_completed: "Day complete · next morning is ready",
+    stuck: "Route interrupted · reopen a road to continue",
+    demand_blocked: "Demand exceeds available stock",
+  };
+  $("day-phase").textContent = dayMode
+    ? (phaseText[simulation.phase] || "Full-day operation")
+    : "Ready for morning preparation";
+
+  const periods = simulation.periods || [];
+  document.querySelectorAll(".period-item").forEach((element) => {
+    const period = periods.find((item) => item.id === element.dataset.period);
+    const status = period?.status || (element.dataset.period === snapshot.scenario.period ? "current" : "upcoming");
+    element.className = `period-item ${status}`;
+    const metric = element.querySelector("[data-period-metric]");
+    if (period?.metrics) {
+      metric.textContent = `${formatNumber(period.metrics.total_distance_km, 1)} km · ${period.metrics.unmet_target} unmet`;
+    } else if (period?.demand) {
+      metric.textContent = `${period.demand.rentals} customer trips`;
+    } else if (!dayMode) {
+      metric.textContent = status === "current" ? "Ready" : "Pending";
+    } else {
+      metric.textContent = status === "current" ? "In progress" : "Pending";
+    }
+  });
+
+  $("metric-unmet-label").textContent = dayMode ? "SLOT UNMET TARGET" : "UNMET TARGET";
+  $("metric-collection-label").textContent = dayMode ? "SLOT COLLECTION" : "COLLECTION";
+  $("metric-distance-label").textContent = dayMode ? "SLOT DISTANCE" : "TOTAL DISTANCE";
+  $("metric-makespan-label").textContent = dayMode ? "SLOT MAKESPAN" : "MAKESPAN";
+}
+
 function renderEvents(events) {
   $("event-count").textContent = `${events.length} event${events.length === 1 ? "" : "s"}`;
   if (!events.length) {
@@ -77,9 +132,9 @@ function renderEvents(events) {
   }
   $("event-log").innerHTML = [...events].reverse().map((event) => {
     let className = "";
-    if (event.kind === "route_replanned") className = "replan";
+    if (["route_replanned", "demand_applied", "period_started"].includes(event.kind)) className = "replan";
     if (event.kind.includes("blocked") || event.kind.includes("stuck")) className = "incident";
-    if (event.kind === "route_completed") className = "success";
+    if (["route_completed", "period_completed", "charging_completed", "day_completed"].includes(event.kind)) className = "success";
     let detail = "";
     if (event.kind === "route_replanned") {
       const data = event.details;
@@ -114,7 +169,9 @@ function renderRoutes() {
     const report = completed.get(route.truck_id);
     const subline = report
       ? `${formatNumber(report.distance_km, 1)} km · ${formatNumber(report.minutes, 1)} min`
-      : `${route.stops.length} scheduled stops`;
+      : simulationRoutes.length
+        ? `${formatNumber(route.distance_km, 1)} km · ${formatNumber(route.minutes, 1)} min · ${escapeHtml(route.status)}`
+        : `${route.stops.length} scheduled stops`;
     return `<article class="route-card"><header><strong>${escapeHtml(route.truck_id)}</strong><span>${subline}</span></header><div class="stop-chain">${routeMarkup(route, simulationRoutes.length > 0)}</div></article>`;
   }).join("");
 }
@@ -198,14 +255,25 @@ function render() {
   if (!snapshot) return;
   const scenario = snapshot.scenario;
   const simulation = snapshot.simulation;
+  const dayMode = simulation.mode === "day";
   $("scenario-name").textContent = scenario.id.replaceAll("_", " ");
-  $("period").textContent = scenario.period.toUpperCase();
+  $("period").textContent = dayMode
+    ? simulation.phase === "day_completed"
+      ? `Next morning · ${simulation.clock}`
+      : `${simulation.period_label} · ${simulation.clock}`
+    : scenario.period.toUpperCase();
   $("station-count").textContent = scenario.stations.length;
   $("fleet-count").textContent = `${scenario.trucks.length} vans`;
   $("edge-count").textContent = `${scenario.edges.length} edges`;
-  $("map-caption").textContent = `${scenario.nodes.length} nodes · ${scenario.edges.length} weighted segments`;
+  $("map-caption").textContent = dayMode
+    ? simulation.phase === "day_completed"
+      ? `Next-morning stock · ${scenario.nodes.length} nodes · ${scenario.edges.length} weighted segments`
+      : `${simulation.period_label} traffic · ${scenario.nodes.length} nodes · ${scenario.edges.length} weighted segments`
+    : `${scenario.nodes.length} nodes · ${scenario.edges.length} weighted segments`;
   $("revision").textContent = simulation.network_revision || 0;
-  const status = simulation.status === "idle" && snapshot.solution ? "PLAN READY" : simulation.status.toUpperCase();
+  let status = simulation.status === "idle" && snapshot.solution ? "PLAN READY" : simulation.status.toUpperCase();
+  if (dayMode && simulation.phase === "period_completed") status = "SLOT COMPLETE";
+  if (dayMode && simulation.phase === "day_completed") status = "DAY COMPLETE";
   $("system-status").textContent = status;
   $("status-pulse").style.background = simulation.status === "stuck" ? "var(--red)" : simulation.status === "completed" ? "var(--green)" : "var(--cyan)";
 
@@ -216,6 +284,7 @@ function render() {
   }
   renderMap();
   renderMetrics();
+  renderDay();
   renderEvents(simulation.events || []);
   renderRoutes();
   $("auto-button").textContent = autoTimer ? "Pause" : "Run live";
@@ -232,23 +301,33 @@ async function loadState() {
   }
 }
 
-$("solve-button").addEventListener("click", () => operate("/api/solve", {}, "Feasible plan generated"));
-$("start-button").addEventListener("click", () => operate("/api/simulation/start", {}, "Simulation ready"));
+$("day-button").addEventListener("click", () => {
+  stopAuto();
+  operate("/api/simulation/start-day", {}, "Full operating day started");
+});
+$("solve-button").addEventListener("click", () => {
+  stopAuto();
+  operate("/api/solve", {}, "Feasible plan generated");
+});
+$("start-button").addEventListener("click", () => {
+  stopAuto();
+  operate("/api/simulation/start", {}, "Single-slot simulation ready");
+});
 $("step-button").addEventListener("click", () => operate("/api/simulation/step"));
 $("reset-button").addEventListener("click", () => {
-  clearInterval(autoTimer); autoTimer = null;
+  stopAuto();
   operate("/api/simulation/reset", {}, "Operation reset");
 });
 $("auto-button").addEventListener("click", () => {
   if (autoTimer) {
-    clearInterval(autoTimer); autoTimer = null; render();
+    stopAuto(); render();
     return;
   }
   autoTimer = setInterval(async () => {
     if (busy) return;
     await operate("/api/simulation/step");
     if (["completed", "stuck"].includes(snapshot?.simulation?.status)) {
-      clearInterval(autoTimer); autoTimer = null; render();
+      stopAuto(); render();
     }
   }, 650);
   render();
@@ -271,6 +350,7 @@ $("traffic-button").addEventListener("click", () => {
 $("edge-select").addEventListener("change", () => { if (snapshot) renderMap(); });
 document.addEventListener("keydown", (event) => {
   if (["SELECT", "INPUT", "TEXTAREA", "BUTTON"].includes(document.activeElement?.tagName)) return;
+  if (event.key.toLowerCase() === "d") $("day-button").click();
   if (event.key.toLowerCase() === "s") $("solve-button").click();
   if (event.key === "Enter") $("start-button").click();
 });
