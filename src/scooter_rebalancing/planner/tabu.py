@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import time
-
 from ..core import NetworkState, Plan, Router, Scenario, SolverConfig
 from .cached_router import CachedRouter
 from .insertion import RegretInsertion
@@ -26,8 +24,6 @@ class TabuPlanner:
         network_state: NetworkState,
         config: SolverConfig,
     ) -> Plan:
-        started = time.perf_counter()
-        deadline = started + max(0, config.time_budget_ms) / 1000.0
         cached_router = CachedRouter(router)
         missions = self.mission_builder.build(scenario, cached_router, network_state)
         initial = self.inserter.build(
@@ -35,11 +31,8 @@ class TabuPlanner:
             missions,
             cached_router,
             network_state,
-            deadline,
         )
         if not missions or not initial.routes or config.max_iterations <= 0:
-            return initial
-        if time.perf_counter() >= deadline:
             return initial
         return self.search.improve(
             scenario,
@@ -47,7 +40,6 @@ class TabuPlanner:
             cached_router,
             network_state,
             config,
-            deadline,
         )
 
 

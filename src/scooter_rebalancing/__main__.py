@@ -16,7 +16,6 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 def _config(args: argparse.Namespace) -> SolverConfig:
     return SolverConfig(
         random_seed=args.random_seed,
-        time_budget_ms=args.time_budget_ms,
         max_iterations=args.max_iterations,
     )
 
@@ -24,7 +23,6 @@ def _config(args: argparse.Namespace) -> SolverConfig:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--random-seed", type=int, default=42)
-    parser.add_argument("--time-budget-ms", type=int, default=250)
     parser.add_argument("--max-iterations", type=int, default=100)
     commands = parser.add_subparsers(dest="command", required=True)
 

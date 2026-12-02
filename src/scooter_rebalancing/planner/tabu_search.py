@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import random
-import time
 from dataclasses import dataclass
 from typing import Iterator
 
@@ -149,7 +148,6 @@ class TabuSearch:
         router: Router,
         network_state: NetworkState,
         config: SolverConfig,
-        deadline: float,
     ) -> Plan:
         initial_result = execute_plan(scenario, initial, router, network_state)
         if not initial_result.feasible:
@@ -165,13 +163,9 @@ class TabuSearch:
         self.last_iterations = 0
 
         for iteration in range(config.max_iterations):
-            if time.perf_counter() >= deadline:
-                break
             admissible: _Candidate | None = None
             fallback: _Candidate | None = None
             for candidate_routes, attribute in self._neighbors(scenario, routes):
-                if time.perf_counter() >= deadline:
-                    break
                 candidate = routes_to_plan(scenario, candidate_routes)
                 result = execute_plan(scenario, candidate, router, network_state)
                 if not result.feasible:

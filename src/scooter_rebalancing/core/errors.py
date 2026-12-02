@@ -15,7 +15,3 @@ class NoPathError(ScooterError):
 
 class InvalidPlanError(ScooterError):
     """Raised when a plan violates execution constraints."""
-
-
-class SolverTimeout(ScooterError):
-    """Raised only when no feasible fallback plan can be returned."""

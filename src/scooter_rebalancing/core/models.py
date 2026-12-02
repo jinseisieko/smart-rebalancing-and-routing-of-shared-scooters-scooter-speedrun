@@ -123,7 +123,6 @@ class PathResult:
 @dataclass(frozen=True)
 class SolverConfig:
     random_seed: int = 42
-    time_budget_ms: int = 250
     max_iterations: int = 100
 
 

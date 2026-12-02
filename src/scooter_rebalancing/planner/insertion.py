@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from dataclasses import dataclass
 
 from ..core import NetworkState, Plan, Router, Scenario, Stop
@@ -35,7 +34,6 @@ class RegretInsertion:
         missions: list[Mission],
         router: Router,
         network_state: NetworkState,
-        deadline: float,
     ) -> Plan:
         routes: dict[str, list[list[Stop]]] = {truck_id: [] for truck_id in scenario.trucks}
         pending = list(missions)
@@ -44,8 +42,6 @@ class RegretInsertion:
             selected_insertion: _Insertion | None = None
             selected_key = None
             for mission in pending:
-                if time.perf_counter() >= deadline:
-                    return routes_to_plan(scenario, routes)
                 options: list[_Insertion] = []
                 for truck_id, truck in scenario.trucks.items():
                     if mission.quantity > truck.capacity:

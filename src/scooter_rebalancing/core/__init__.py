@@ -5,7 +5,6 @@ from .errors import (
     InvalidPlanError,
     NoPathError,
     ScooterError,
-    SolverTimeout,
 )
 from .interfaces import Planner, Router, ScenarioLoader
 from .models import *
