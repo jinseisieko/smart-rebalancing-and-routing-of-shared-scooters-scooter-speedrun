@@ -32,6 +32,14 @@ class DaySimulationTests(unittest.TestCase):
         view = self.run_until(view, lambda item: item.status == "completed")
         self.assertEqual(view.phase, "day_completed")
         self.assertEqual(view.day_metrics["completed_periods"], 4)
+        self.assertEqual(
+            view.day_metrics["parallel_minutes"],
+            sum(period["metrics"]["makespan_minutes"] for period in view.periods),
+        )
+        self.assertLessEqual(
+            view.day_metrics["parallel_minutes"],
+            view.day_metrics["total_vehicle_minutes"],
+        )
         self.assertEqual(view.day_metrics["unmet_target"], 0)
         self.assertEqual(view.day_metrics["uncollected"], 0)
         self.assertGreater(view.day_metrics["charged_scooters"], 0)
@@ -51,6 +59,22 @@ class DaySimulationTests(unittest.TestCase):
         self.assertTrue(all("distance_km" in route and "minutes" in route for route in view.routes))
         self.assertEqual([period["status"] for period in view.periods], ["completed"] * 4)
         self.assertEqual([period["demand"]["rentals"] for period in view.periods], [42, 39, 44, 8])
+
+    def test_parallel_time_tracks_active_period_makespan(self):
+        view = self.day.start()
+        self.assertEqual(view.day_metrics["parallel_minutes"], 0)
+        view = self.run_until(
+            view,
+            lambda item: item.day_metrics["parallel_minutes"] > 0,
+        )
+        self.assertEqual(
+            view.day_metrics["parallel_minutes"],
+            view.metrics["makespan_minutes"],
+        )
+        self.assertLessEqual(
+            view.day_metrics["parallel_minutes"],
+            view.day_metrics["total_vehicle_minutes"],
+        )
 
     def test_period_traffic_changes_and_blocked_road_persists(self):
         view = self.day.start()
