@@ -124,6 +124,7 @@ class Simulation:
         route = self.plan.routes[self.route_index]
         truck = self.state.trucks[route.truck_id]
         truck.status = "running"
+        route_finished = False
         try:
             if self.stop_index < len(route.stops):
                 stop = route.stops[self.stop_index]
@@ -179,12 +180,13 @@ class Simulation:
                 self.route_index += 1
                 self.stop_index = 0
                 self.replay = _RouteReplay()
+                route_finished = True
                 if self.route_index < len(self.plan.routes):
                     next_truck = self.plan.routes[self.route_index].truck_id
                     self.state.trucks[next_truck].status = "running"
                 else:
                     self.status = "completed"
-            if self.status == "running":
+            if self.status == "running" and not route_finished:
                 truck.distance_used_km = self.replay.distance_km
                 truck.minutes_used = (
                     sum(path.travel_minutes for path in self.replay.paths)
@@ -262,7 +264,7 @@ class Simulation:
         """Apply a positive live multiplier and refresh the affected next leg."""
 
         if self.scenario is None or self.state is None:
-            raise ValueError("Start a simulation before changing traffic")
+            raise ValueError("Start the simulation before changing traffic")
         network = getattr(self.router, "network", None)
         if network is None or edge_id not in network.edges:
             raise ValueError(f"Unknown road edge: {edge_id}")
@@ -359,6 +361,9 @@ class Simulation:
             {
                 "truck_id": route.truck_id,
                 "stops": [asdict(stop) for stop in route.stops],
+                "distance_km": self.state.trucks[route.truck_id].distance_used_km,
+                "minutes": self.state.trucks[route.truck_id].minutes_used,
+                "status": self.state.trucks[route.truck_id].status,
             }
             for route in self.plan.routes
         ]

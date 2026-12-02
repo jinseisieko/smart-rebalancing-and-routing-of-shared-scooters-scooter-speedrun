@@ -11,7 +11,8 @@ from typing import Any
 from urllib.parse import urlparse
 
 from ..core import LoadedScenario, NetworkState, SolverConfig
-from ..simulation import Simulation, SimulationView
+from ..planner import HeuristicPlanner
+from ..simulation import DaySimulation, Simulation, SimulationView
 from .orchestrator import SolveResponse, load_scenario, solve_file
 
 
@@ -25,6 +26,7 @@ class ApplicationService:
         self.loaded, self.router = load_scenario(scenario_path)
         self.last_solution: SolveResponse | None = None
         self.simulation: Simulation | None = None
+        self.day_simulation: DaySimulation | None = None
         self.lock = threading.RLock()
 
     def _scenario_payload(self) -> dict[str, Any]:
@@ -39,9 +41,16 @@ class ApplicationService:
             "trucks": [asdict(truck) for truck in scenario.trucks.values()],
             "nodes": [asdict(node) for node in network.nodes.values()] if network else [],
             "edges": [asdict(edge) for edge in network.edges.values()] if network else [],
+            "supports_full_day": bool(
+                scenario.period == "morning"
+                and self.loaded.raw_source
+                and self.loaded.raw_source.get("day_schedule")
+            ),
         }
 
     def _view(self) -> SimulationView:
+        if self.day_simulation is not None:
+            return self.day_simulation.view()
         if self.simulation is not None:
             return self.simulation.view()
         return SimulationView(status="idle", network_revision=0)
@@ -70,17 +79,20 @@ class ApplicationService:
         self.router = router
         self.last_solution = None
         self.simulation = None
+        self.day_simulation = None
         return self.snapshot()
 
     def solve(self) -> dict[str, Any]:
         self.last_solution = solve_file(self.scenario_path, self.config)
         self.simulation = None
+        self.day_simulation = None
         return self.snapshot()
 
     def start(self) -> dict[str, Any]:
         if self.last_solution is None:
             self.solve()
         assert self.last_solution is not None
+        self.day_simulation = None
         self.simulation = Simulation(self.last_solution.router)
         self.simulation.start(
             self.loaded.scenario,
@@ -89,38 +101,61 @@ class ApplicationService:
         )
         return self.snapshot()
 
+    def start_day(self) -> dict[str, Any]:
+        """Start at 07:00 and carry stock, charging, and incidents through all slots."""
+
+        if not self._scenario_payload()["supports_full_day"]:
+            raise ValueError("The loaded scenario has no full-day schedule")
+        self.simulation = None
+        self.last_solution = None
+        self.day_simulation = DaySimulation(
+            self.loaded,
+            self.router,
+            HeuristicPlanner(),
+            self.config,
+        )
+        self.day_simulation.start()
+        return self.snapshot()
+
     def step(self) -> dict[str, Any]:
-        if self.simulation is None:
+        if self.day_simulation is not None:
+            self.day_simulation.step()
+        elif self.simulation is None:
             self.start()
         else:
             self.simulation.step()
         return self.snapshot()
 
     def block_edge(self, edge_id: str, blocked: bool = True) -> dict[str, Any]:
-        if self.simulation is None:
+        runner = self.day_simulation or self.simulation
+        if runner is None:
             raise ValueError("Start the simulation before changing a road")
         if blocked:
-            self.simulation.block_edge(edge_id)
+            runner.block_edge(edge_id)
         else:
-            self.simulation.unblock_edge(edge_id)
+            runner.unblock_edge(edge_id)
         return self.snapshot()
 
     def change_traffic(self, edge_id: str, multiplier: float) -> dict[str, Any]:
-        if self.simulation is None:
+        runner = self.day_simulation or self.simulation
+        if runner is None:
             raise ValueError("Start the simulation before changing traffic")
-        self.simulation.change_traffic(edge_id, multiplier)
+        runner.change_traffic(edge_id, multiplier)
         return self.snapshot()
 
     def reset(self) -> dict[str, Any]:
         if self.simulation is not None:
             self.simulation.reset()
+        if self.day_simulation is not None:
+            self.day_simulation.reset()
         self.simulation = None
+        self.day_simulation = None
         self.last_solution = None
         return self.snapshot()
 
 
 class DashboardRequestHandler(BaseHTTPRequestHandler):
-    """Serve the REST contract and the browser assets from one process."""
+    """Serve the REST contract and browser assets from one process."""
 
     service: ApplicationService
     static_dir: Path
@@ -194,6 +229,8 @@ class DashboardRequestHandler(BaseHTTPRequestHandler):
                     result = self.service.solve()
                 elif path == "/api/simulation/start":
                     result = self.service.start()
+                elif path == "/api/simulation/start-day":
+                    result = self.service.start_day()
                 elif path == "/api/simulation/step":
                     result = self.service.step()
                 elif path == "/api/simulation/block-edge":
