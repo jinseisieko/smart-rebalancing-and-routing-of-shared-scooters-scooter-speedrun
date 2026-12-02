@@ -335,12 +335,10 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path)
     parser.add_argument("--random-seed", type=int, default=42)
-    parser.add_argument("--time-budget-ms", type=int, default=250)
     parser.add_argument("--max-iterations", type=int, default=100)
     args = parser.parse_args()
     config = SolverConfig(
         random_seed=args.random_seed,
-        time_budget_ms=args.time_budget_ms,
         max_iterations=args.max_iterations,
     )
     result = BenchmarkV2Adapter(args.benchmark_root).compare_case(args.case, config)

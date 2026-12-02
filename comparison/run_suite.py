@@ -122,7 +122,7 @@ def run_suite(
         "evaluator_sha256": hashlib.sha256(adapter.benchmark_path.read_bytes()).hexdigest(),
         "config": {
             "random_seed": config.random_seed,
-            "time_budget_ms": config.time_budget_ms,
+            "wall_clock_time_limit": None,
             "max_iterations": config.max_iterations,
         },
         "summary": summarize(cases),
@@ -136,7 +136,6 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--random-seed", type=int, default=42)
-    parser.add_argument("--time-budget-ms", type=int, default=250)
     parser.add_argument("--max-iterations", type=int, default=100)
     args = parser.parse_args()
     paths = sorted(args.cases.glob("*.json"))
@@ -145,7 +144,7 @@ def main() -> int:
     if not paths:
         parser.error("No case JSON files found")
     adapter = BenchmarkV2Adapter(args.cases.parent)
-    config = SolverConfig(args.random_seed, args.time_budget_ms, args.max_iterations)
+    config = SolverConfig(args.random_seed, args.max_iterations)
     report = run_suite(adapter, paths, config)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(

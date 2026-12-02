@@ -35,7 +35,7 @@ class ComparisonAdapterTests(unittest.TestCase):
     def test_comparison_uses_one_external_automatic_router(self) -> None:
         result = self.adapter.compare_case(
             BENCHMARK_ROOT / "cases" / "edge_single_transfer.json",
-            SolverConfig(time_budget_ms=100, max_iterations=30),
+            SolverConfig(max_iterations=30),
         )
         self.assertEqual(result["mode"], COMPARISON_MODE)
         self.assertEqual(result["results"]["ours_tabu"]["status"], "ok", result)
