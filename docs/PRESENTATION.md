@@ -11,8 +11,8 @@ This document is slide-ready source material for the **Smart rebalancing and rou
 | Member | Innopolis University email | Responsibility to present |
 |---|---|---|
 | [MEMBER 1] | [IU EMAIL 1] | Core contracts, input loaders, orchestration, integration |
-| [MEMBER 2] | [IU EMAIL 2] | Euclidean routing, A*, traffic, road closures, replanning |
-| [MEMBER 3] | [IU EMAIL 3] | Dual construction, Simulated Annealing, route merging |
+| [MEMBER 2] | [IU EMAIL 2] | Directed time-dependent routing, A*, closures, replanning |
+| [MEMBER 3] | [IU EMAIL 3] | Full-day Simulated Annealing and v2 local improvement |
 | [MEMBER 4] | [IU EMAIL 4] | Execution semantics, constraints, live and full-day simulation |
 | [MEMBER 5] | [IU EMAIL 5] | Metrics, benchmark artifacts, dashboard, demonstration |
 
@@ -20,29 +20,42 @@ Do not submit the placeholders: five real names, five real IU emails, and the ac
 
 ## Slide 2 — Problem and result
 
-**Input:** 150–200 scooters, stations with charged and low-battery stock, target levels, 2–5 initially empty vans with capacity and resource limits, and a weighted road network with period-dependent traffic.
+**Benchmark v2 input:** 150–200 scooters, station availability and targets, 2–5 initially empty capacity-10 vans with arbitrary start nodes, a directed weighted road graph with period-dependent travel times, scheduled closures, and deadlines.
 
-**Required output:** allocation quantities, van stop order, graph paths and travel times, total distance, maximum route duration, and immediate response to blocked roads.
+**Full-day demonstration input:** the original charged/low-battery station model, depot inventory, van resource limits, live incidents, customer-demand profiles, collection, and charging.
 
-**Delivered:** one shared planning and execution pipeline, an interactive four-period operating day, strict shared-benchmark integration, complete route sheets, and reproducible measured results.
+**Required output:** allocation quantities, van stop order, valid directed paths and travel times, total distance, completion time, and a separate demonstration of immediate response to blocked roads.
+
+**Delivered:** a strict v2 planner/router/evaluator pipeline, an interactive four-period operating day with its original execution contract, complete route sheets, and reproducible measured results. The two execution models are deliberately not conflated.
 
 ## Slide 3 — Architecture
 
 ```text
-Benchmark JSON ─► BenchmarkLoader ─┐
-                                  ├─► Scenario ─► Planner ─► Plan
-Graph JSON ─────► GraphLoader ────┘                   │
-                                                      ▼
-NetworkState ─► EuclideanRouter / A* GraphRouter ─► Execution Engine
-                                                      │
-                              ┌───────────────────────┼────────────────────┐
-                              ▼                       ▼                    ▼
-                       Strict solution          Metrics + route sheet   Live/full-day UI
+Benchmark v2 JSON ─► external validate_case() ─► GraphV2Planner
+                                                     │
+                          WeightedGraphRouter ◄──────┘
+                          static allocation + actual-entry-time paths
+                                                     │
+                                                     ▼
+                           strict explicit edge_ids solution
+                                                     │
+                                                     ▼
+                         unmodified external evaluate()
+                                                     │
+                          metrics + actual traversals + route sheet
+
+Full-day graph JSON ─► GraphLoader ─► HeuristicPlanner ─► Plan
+                                           │                 │
+                                     A* GraphRouter          ▼
+                                           │            Execution Engine
+                                     NetworkState ────────────┤
+                                                             ▼
+                                                  live/full-day dashboard
 ```
 
-Key design choice: a modular monolith with typed contracts. The planner, validator, benchmark runner, and simulator share the same execution rules; the UI does not reimplement optimization or stock movement.
+Key design choice: a modular monolith with typed contracts and two explicit execution boundaries. V2 feasibility and metrics come from the external evaluator. The full-day planner and simulator share their original internal execution rules. The UI does not reimplement optimization or stock movement.
 
-## Slide 4 — Allocation and optimization algorithm
+## Slide 4 — Benchmark v2 allocation and optimization
 
 For station $i$, available stock is $A_i$ and target stock is $T_i$:
 
@@ -50,40 +63,42 @@ $$
 S_i = \max(0, A_i - T_i), \qquad D_i = \max(0, T_i - A_i).
 $$
 
-1. Build surplus, deficit, and mandatory low-battery collection tasks.
-2. Construct one plan using weighted score gain per distance.
-3. Independently construct another plan using distance per moved or collected scooter.
-4. Replay both plans and keep the feasible candidate with the lower objective.
-5. Improve it with reproducible Simulated Annealing using trip **swap**, **move**, **reverse**, and **merge**.
-6. Merge removes an unnecessary intermediate depot return by concatenating two trips.
-7. Replay every neighbor through the execution engine; reject any capacity, stock, distance, shift, or conservation violation.
+1. Process deficits deterministically and construct pickup/drop pairs from available surpluses.
+2. For each source/truck candidate, estimate approach and delivery with static fastest directed paths.
+3. Select the pair by earliest delivery, then distance per moved scooter; limit quantity by surplus, deficit, and van capacity.
+4. Try systematic whole-route swaps, then reproducible local search using job **swap**, **move**, **reverse**, and **whole-route swap**.
+5. Export every candidate with actual-entry-time `edge_ids` and replay it through the unmodified external evaluator.
+6. Accept only a complete candidate that reduces distance, or preserves distance and reduces makespan.
 
-The benchmark objective is minimized:
+There is no combined distance/time score in v2. Completeness is checked before quality, distance is the primary objective, and makespan is both a tie-break during search and a separately reported result.
 
-$$
-J = 100U + 50C + D,
-$$
+The full-day dashboard retains its different algorithm: dual score/distance construction and Simulated Annealing with trip swap, move, reverse, and merge under depot-return and low-battery collection rules.
 
-where $U$ is unmet target demand, $C$ is uncollected mandatory scooters, and $D$ is total distance. A makespan contribution of $10^{-7}T_{\max}$ breaks otherwise equal objective values without changing benchmark scoring.
-
-**Honest limitation:** this is a time-bounded heuristic. It improves empirical allocation and trip order but does not certify a globally minimum distance or globally optimal zone sequence.
+**Honest limitation:** both planners are time-bounded heuristics. Matching or beating the supplied greedy on this corpus does not certify globally minimum distance or a globally optimal zone sequence.
 
 ## Slide 5 — Routing and live replanning
 
-- Benchmark cases use Euclidean paths, as required by the shared evaluator.
-- Graph scenarios use A* to minimize travel time rather than geometric distance alone.
-- For edge $e$, effective travel time is:
+**Benchmark v2 — scheduled closures in explicit static solutions:**
+
+- Directed Dijkstra minimizes earliest arrival and uses distance as a tie-break.
+- Allocation uses static fastest paths; export recomputes every leg at its actual departure minute.
+- At each reached node, an edge is excluded when its closure time is at or before the proposed entry minute. A van already traversing it may finish.
+- Every stop carries `edge_ids`; an empty list means that the station is at the current node.
+- The external evaluator checks connectivity, stock, capacity, deadlines, closures, and actual parallel replay. It does not repair an invalid submitted path.
+
+**Full-day dashboard — online incident response:**
+
+- A* minimizes effective travel time. For edge $e$:
 
 $$
 t_e = t_{e,\mathrm{base}} \cdot m_{e,\mathrm{period}} \cdot m_{e,\mathrm{live}}.
 $$
 
-- Blocked edges are excluded from A*.
-- An incident updates `NetworkState`, increments its revision, and replans the affected next leg.
+- Blocked edges are excluded from A*. An incident updates `NetworkState`, increments its revision, and replans the affected next leg.
 - The old path, new path, and updated travel time appear in the event log and route sheet.
 - If no path exists, the van becomes explicitly `stuck`; it never teleports through a closure.
 
-Replanning is deliberately local to the active next leg. Global reoptimization of all remaining tasks after an incident is future work.
+Static handling of known v2 schedules is not presented as proof of online response; the live dashboard demonstrates that separately. Replanning is deliberately local to the active next leg. Global reoptimization of all remaining tasks after an incident is future work.
 
 ## Slide 6 — Complete operating day
 
@@ -110,48 +125,47 @@ $$
 
 The model does not claim individual customer trajectories, timestamps, or continuous battery discharge.
 
-## Slide 7 — Verified benchmark results
+## Slide 7 — Verified benchmark v2 results
 
-Configuration: corpus version 1, random seed 42, 250 ms time budget, at most 100 SA iterations per case.
+Configuration: corpus version 2, random seed 42, 250 ms time budget, at most 100 local-search iterations per case. Ours and greedy both use explicit `edge_ids`; automatic-router results are not mixed into this table.
 
-- **1000 cases** and **3000 method runs**: ours, supplied greedy, and no-op.
-- **0 planner failures** under the unmodified external evaluator.
-- **1000 strict solutions** and **1000 complete route sheets** exported.
-- Final suite wall time: **57.918 s** in the verification environment.
-- Ours versus greedy by score: **992 better, 8 tied, 0 worse**.
+- **1000 cases** and **3000 method runs**: ours, explicit-path supplied greedy, and no-op.
+- **0 planner or baseline failures** under the unmodified external evaluator.
+- **1000 complete strict solutions** and **1000 complete route sheets** with actual visits and traversals.
+- Manifest, all 1000 case checksums, and evaluator SHA-256 verified or recorded.
+- Final suite wall time: **129.085 s** in the verification environment.
+- Ours versus greedy by distance: **950 better, 50 tied, 0 worse**.
+- Ours versus greedy by makespan: **431 better, 72 tied, 497 worse**; mean delta **+2.466 min**.
 
-| Difficulty | Cases | Ours score ↓ | Greedy score ↓ | No-op score ↓ | Ours distance, km | Distance reduction vs. greedy |
-|---|---:|---:|---:|---:|---:|---:|
-| Easy | 331 | 32.48 | 38.27 | 3048.34 | 32.48 | 15.1% |
-| Medium | 330 | 1406.25 | 1558.80 | 9234.70 | 133.07 | 16.4% |
-| Hard | 330 | 12052.23 | 12469.25 | 27160.15 | 314.96 | 10.2% |
+| Difficulty | Cases | Complete | Ours distance, km | Greedy distance, km | Distance reduction | Ours makespan, min | Greedy makespan, min |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Easy | 331 | 331 / 331 | 15.549 | 18.272 | 14.90% | 23.007 | 24.863 |
+| Medium | 330 | 330 / 330 | 64.987 | 71.721 | 9.39% | 64.539 | 61.730 |
+| Hard | 330 | 330 / 330 | 209.984 | 216.409 | 2.97% | 118.593 | 112.068 |
+| Edge | 9 | 9 / 9 | 2.956 | 2.956 | 0.00% | 5.333 | 5.333 |
 
-The score includes penalties, so score and distance are different except where all penalties are zero. Medium and hard averages include unmet demand and mandatory-collection penalties caused or retained under scarce supply and resource limits; partial outcomes are shown explicitly rather than hidden.
+Only complete solutions contribute to distance/time averages. An incomplete zero-distance no-op is not an improvement over a complete solution.
 
-### Coverage counts for our planner
+**Tradeoff to state explicitly:** the search prioritizes distance and uses makespan only as a tie-break. It reduces average distance in every non-tie difficulty group, but average makespan increases on Medium and Hard. No combined score is invented to hide that tradeoff. The supplied greedy is a feasible baseline, not a global optimum; all 1000 published greedy solutions are complete in this run.
 
-| Difficulty | Zero unmet target | Zero uncollected |
-|---|---:|---:|
-| Easy | 331 / 331 | 331 / 331 |
-| Medium | 11 / 330 | 248 / 330 |
-| Hard | 0 / 330 | 248 / 330 |
-| Edge cases | 5 / 9 | 9 / 9 |
-| **Total** | **347 / 1000** | **836 / 1000** |
+## Slide 8 — Representative v2 cases
 
-These counts are outcomes, not a proof that every unresolved case is mathematically infeasible. The planner returns the best feasible partial plan found when complete coverage is unavailable within the constraints or search budget.
+Every row below is complete with zero unmet target. Both methods use explicit paths evaluated by the same external v2 implementation.
 
-## Slide 8 — Representative cases
+| Case | Method | Distance, km | Makespan, min | Vehicle time, min |
+|---|---|---:|---:|---:|
+| `easy_daytime_s11` | Ours | 12.27 | 22.37 | 26.47 |
+|  | Greedy | 18.30 | 22.96 | 38.20 |
+| `edge_closure_detour` | Ours | 4.90 | 8.00 | 11.00 |
+|  | Greedy | 4.90 | 8.00 | 11.00 |
+| `hard_morning_s63` | Ours | 210.80 | 127.09 | 545.32 |
+|  | Greedy | 215.36 | 118.68 | 558.24 |
 
-| Case | Method | Score ↓ | Distance, km | Unmet | Uncollected | Makespan, min |
-|---|---|---:|---:|---:|---:|---:|
-| `easy_night_s102` | Ours | 36.21 | 36.21 | 0 | 0 | 70.88 |
-|  | Greedy | 49.54 | 49.54 | 0 | 0 | 113.07 |
-| `medium_daytime_s100` | Ours | 740.38 | 140.38 | 6 | 0 | 131.87 |
-|  | Greedy | 771.68 | 171.68 | 6 | 0 | 148.78 |
-| `hard_morning_s100` | Ours | 4685.31 | 285.31 | 44 | 0 | 179.78 |
-|  | Greedy | 4751.76 | 351.76 | 44 | 0 | 179.09 |
+Talking points:
 
-Talking point: matching unmet counts in these examples isolates the routing improvement. The easy night case reduces distance from 49.54 km to 36.21 km while preserving complete target and collection coverage.
+- On `easy_daytime_s11`, our method improves distance, makespan, and total vehicle time simultaneously.
+- On `edge_closure_detour`, the submitted path uses `A_X → X_C → C_D`, avoids the closed `X_D`, and finishes completely in 4.90 km and 8.00 minutes.
+- On `hard_morning_s63`, distance falls by 4.56 km but makespan rises by 8.41 minutes. This concrete example demonstrates why distance and makespan must remain separate metrics.
 
 ## Slide 9 — Verified full-day demonstration
 
@@ -203,22 +217,23 @@ Fallback if live control is interrupted: use the verified numbers and artifact d
 
 ### Pros
 
-- One execution model validates planner output, live simulation, and benchmark solutions.
-- Strict stock, shared capacity, distance, shift, return/unload, and conservation checks.
-- Dual construction plus route merging materially improves measured benchmark quality.
-- A* reacts promptly to closures and traffic with explicit path evidence.
+- The unmodified external v2 evaluator authoritatively validates benchmark stock, capacity, connectivity, closures, deadlines, completeness, and actual parallel timing.
+- The separate full-day engine consistently validates depot return/unload, shared capacity, resource limits, collection, and conservation.
+- Explicit-path local search reduces measured distance without any regression against explicit-path greedy on the published corpus.
+- A* reacts promptly to live closures and traffic with visible old/new path evidence.
 - Full-day inventory continuity, demand conservation, charging, and morning readiness.
-- Complete machine-readable solutions and route sheets support inspection and grading.
+- Machine-readable strict solutions and actual-traversal route sheets support inspection and grading.
 - Reproducible seed, no runtime dependencies beyond the Python standard library, responsive UI.
 
 ### Cons
 
 - No certificate of global allocation or route-order optimality.
-- Full coverage is not universal under scarcity, resource limits, or a finite search budget.
-- Incident replanning changes only the active next leg, not all remaining assignments.
+- Complete v2 coverage is verified for all 1000 published cases, not guaranteed for arbitrary new inputs; the full-day planner can still return a partial result under scarcity or resource limits.
+- Distance-first v2 search can increase makespan; the final run does so in 497 cases.
+- Static scheduled-closure handling in v2 does not itself demonstrate online incident response.
+- Live incident replanning changes only the active next leg, not all remaining assignments.
 - Customer behavior and battery state are aggregate/discrete rather than individual/continuous.
-- Domain replay is sequential; hypothetical parallel time is not actual parallel wall-clock execution.
-- Benchmark routing is Euclidean, while weighted-graph behavior is demonstrated separately.
+- Full-day domain replay is sequential and its parallel time is hypothetical; v2 parallel makespan is a separate actual evaluator metric.
 
 ## Slide 12 — Future work
 
@@ -227,7 +242,7 @@ Fallback if live control is interrupted: use the verified numbers and artifact d
 3. Add individual customer trips, timestamps, and continuous battery consumption.
 4. Calibrate demand, traffic, and charging from real operational data.
 5. Add persistent multi-user scenario storage and richer benchmark visualizations.
-6. Evaluate genuinely parallel dispatch semantics separately from the current sequential benchmark contract.
+6. Explore explicit multi-objective or makespan-constrained v2 search without sacrificing the verified distance improvements.
 
 ## Source, third-party functionality, and submission checklist
 
@@ -251,7 +266,7 @@ These organizational actions cannot be completed by the repository code and are 
 Run all tests, including external integration:
 
 ```bash
-PYTHONPATH=src SCOOTER_BENCHMARK_ROOT=/path/to/benchmarks \
+PYTHONPATH=src SCOOTER_BENCHMARK_ROOT=/path/to/benchmarks_v2 \
   python3 -m unittest discover -s tests -v
 ```
 
@@ -259,15 +274,18 @@ Run the final benchmark configuration:
 
 ```bash
 PYTHONPATH=src python3 -m scooter_rebalancing benchmark \
-  --cases /path/to/benchmarks/cases \
-  --evaluator /path/to/benchmarks/benchmark.py \
+  --cases /path/to/benchmarks_v2/cases \
+  --evaluator /path/to/benchmarks_v2/benchmark.py \
   --output results/benchmark
 ```
 
 Verification completed for this presentation data:
 
-- 28 Python tests passed, including the external evaluator and route-sheet regression tests;
+- 32 project Python tests passed, including v2 integration, explicit-path, closure-detour, construction-equivalence, and route-sheet regressions;
+- all 12 tests in the unmodified external benchmark v2 package passed;
+- all nine published v2 edge-reference cases passed with complete explicit solutions;
 - Python compilation and whitespace/error checks passed;
+- the v2 manifest and every case SHA-256 matched, and every stop in all 1000 exported solutions carried `edge_ids`;
 - desktop and 390 px mobile browser checks passed with no horizontal overflow;
 - route-sheet expansion and a visible road-closure replanning event were observed;
 - browser console contained zero errors and zero warnings;
