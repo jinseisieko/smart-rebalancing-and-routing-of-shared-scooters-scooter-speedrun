@@ -22,13 +22,34 @@
     <div class="header-status"><span class="pulse" id="status-pulse"></span><span id="system-status">CONNECTING</span><span class="revision">REV <b id="revision">0</b></span></div>
   </header>
 
+  <section class="day-timeline" id="day-timeline" aria-label="Full-day operating timeline">
+    <div class="day-now">
+      <span class="eyebrow">24H OPERATING CYCLE</span>
+      <strong id="day-clock">07:00</strong>
+      <small id="day-phase">Ready for morning preparation</small>
+    </div>
+    <ol class="period-list" id="period-list">
+      <li class="period-item current" data-period="morning"><span>07:00–10:00</span><strong>Morning</strong><small>Residential → hubs</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="daytime"><span>10:00–17:00</span><strong>Daytime</strong><small>Business and leisure</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="evening"><span>17:00–22:00</span><strong>Evening</strong><small>Return and leisure flow</small><b data-period-metric>Pending</b></li>
+      <li class="period-item" data-period="night"><span>22:00–07:00</span><strong>Night</strong><small>Collect, charge, prepare</small><b data-period-metric>Pending</b></li>
+    </ol>
+    <dl class="day-totals">
+      <div><dt>Day distance</dt><dd id="day-distance">0.0 km</dd></div>
+      <div><dt>Fleet time</dt><dd id="day-time">0.0 min</dd></div>
+      <div><dt>Charged</dt><dd id="day-charged">0</dd></div>
+      <div><dt>Slots</dt><dd id="day-progress">0 / 4</dd></div>
+    </dl>
+  </section>
+
   <main class="workspace">
     <aside class="control-panel panel">
       <div class="panel-heading"><span>01</span><h2>Mission control</h2></div>
       <p class="panel-copy">Build a feasible fleet plan, then execute it against live road conditions.</p>
       <div class="button-stack">
-        <button class="button primary" id="solve-button"><span>Solve plan</span><kbd>S</kbd></button>
-        <button class="button" id="start-button"><span>Start simulation</span><kbd>↵</kbd></button>
+        <button class="button primary" id="day-button"><span>Start full day</span><kbd>D</kbd></button>
+        <button class="button" id="solve-button"><span>Solve current slot</span><kbd>S</kbd></button>
+        <button class="button" id="start-button"><span>Start current slot</span><kbd>↵</kbd></button>
         <div class="button-row">
           <button class="button compact" id="step-button">Step</button>
           <button class="button compact" id="auto-button">Run live</button>
@@ -63,10 +84,10 @@
         <div class="map-empty" id="map-empty">CONNECTING TO OPERATIONS SERVER</div>
       </div>
       <div class="metrics" aria-label="Current solution metrics">
-        <div class="metric"><span>UNMET TARGET</span><strong id="metric-unmet">—</strong><small>scooters</small></div>
-        <div class="metric"><span>COLLECTION</span><strong id="metric-collection">—</strong><small>coverage</small></div>
-        <div class="metric"><span>TOTAL DISTANCE</span><strong id="metric-distance">—</strong><small>kilometres</small></div>
-        <div class="metric"><span>MAKESPAN T<sub>MAX</sub></span><strong id="metric-makespan">—</strong><small>minutes</small></div>
+        <div class="metric"><span id="metric-unmet-label">UNMET TARGET</span><strong id="metric-unmet">—</strong><small>scooters</small></div>
+        <div class="metric"><span id="metric-collection-label">COLLECTION</span><strong id="metric-collection">—</strong><small>coverage</small></div>
+        <div class="metric"><span id="metric-distance-label">TOTAL DISTANCE</span><strong id="metric-distance">—</strong><small>kilometres</small></div>
+        <div class="metric"><span id="metric-makespan-label">MAKESPAN T<sub>MAX</sub></span><strong id="metric-makespan">—</strong><small>minutes</small></div>
         <div class="metric score"><span>OBJECTIVE ↓</span><strong id="metric-score">—</strong><small>lower is better</small></div>
       </div>
     </section>
