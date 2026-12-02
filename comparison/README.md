@@ -37,7 +37,7 @@ The best-start rule is an approximation during planning, not a claim that all tr
 
 Only externally evaluated metrics are reported: `complete`, `unmet_target`, `target_coverage`, `distance_km`, `makespan_minutes`, `vehicle_minutes`, and `reroute_count`. Here, makespan is the parallel completion time defined by the external evaluator.
 
-`planning_runtime_ms` measures plan generation. `evaluation_runtime_ms` measures unchanged evaluator replay. `runtime_ms` includes both. Input translation is shared setup and is outside those timings.
+`planning_runtime_ms` measures plan generation. `evaluation_runtime_ms` measures unchanged evaluator replay. `runtime_ms` includes both. Input translation is shared setup and is outside those timings. Planning has no wall-clock limit; the fixed random seed and `max_iterations` control reproducible search.
 
 ## Run
 
@@ -46,7 +46,7 @@ From the repository root:
 ```bash
 PYTHONPATH=src python3 -m comparison.benchmark_v2_adapter \
   third_party/benchmarks_v2/cases/edge_single_transfer.json \
-  --time-budget-ms 250 --max-iterations 100
+  --max-iterations 100
 ```
 
 Isolated checks:

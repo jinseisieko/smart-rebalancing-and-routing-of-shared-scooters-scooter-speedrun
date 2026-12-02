@@ -44,9 +44,9 @@ GraphLoader ──► immutable Scenario + RoadNetwork
 2. **Immutable inputs.** `Scenario`, `StationSpec`, `TruckSpec`, and `RoadNetwork` are never edited by a solver.
 3. **Feasibility by replay.** Every proposed plan is executed by `execute_plan()` before it can become an incumbent.
 4. **Persistent day state.** Station stock, depot stock, traffic, and blocked roads survive period boundaries.
-5. **Deterministic search.** A fixed random seed and fixed iteration limit reproduce a plan; the wall-clock budget only limits additional work.
+5. **Deterministic search.** A fixed random seed and fixed iteration limit reproduce a plan. No wall-clock planning budget is imposed.
 6. **Presentation is separate.** The UI renders `SimulationView` and never chooses missions, quantities, or paths.
-7. **Honest quality claims.** Tabu Search is a time-bounded heuristic; it does not certify a globally optimal allocation or route order.
+7. **Honest quality claims.** Tabu Search is an iteration-limited heuristic; it does not certify a globally optimal allocation or route order.
 
 ## 3. Core contracts
 
@@ -91,7 +91,7 @@ A route starts empty at the depot. Explicit intermediate depot stops unload all 
 
 `NetworkState` contains the period identifier, blocked edge IDs, live traffic multipliers, and a revision. A revision change invalidates cached paths.
 
-`SolverConfig` contains `random_seed`, `time_budget_ms`, and `max_iterations`.
+`SolverConfig` contains `random_seed` and `max_iterations`; it has no wall-clock planning limit.
 
 ## 4. Input adapter
 
@@ -157,7 +157,7 @@ If there are no trucks or no missions, the planner returns an empty plan.
 
 Every candidate is replayed. Infeasible candidates are discarded. Each accepted move records a compact move attribute in a fixed-length tabu list. A tabu move is skipped unless its objective is better than the best objective found so far; this is the **aspiration criterion**.
 
-Unlike probabilistic annealing, each iteration selects the best admissible candidate in the generated neighborhood, even when it is temporarily worse than the current plan. A separate best-so-far plan prevents degradation of the returned solution. Tenure depends on the seeded random generator and the number of trucks. Search stops at the iteration or wall-clock limit.
+Unlike probabilistic annealing, each iteration selects the best admissible candidate in the generated neighborhood, even when it is temporarily worse than the current plan. A separate best-so-far plan prevents degradation of the returned solution. Tenure depends on the seeded random generator and the number of trucks. Search stops after `max_iterations` or earlier when the neighborhood contains no move.
 
 ### 5.4. Objective
 
@@ -201,7 +201,7 @@ drop → pickup → collect
 
 It checks known trucks and places, non-negative action quantities, station stock, common truck capacity, maximum distance, shift duration, and service time. Intermediate and final depot visits unload charged and low-battery cargo into depot inventory.
 
-`ExecutionResult` contains feasibility, violations, final station and truck state, completed route sheets, path legs, and an event log. A planner candidate that produces any violation is rejected. The planner returns the best feasible empty, partial, or complete plan found before its budget expires.
+`ExecutionResult` contains feasibility, violations, final station and truck state, completed route sheets, path legs, and an event log. A planner candidate that produces any violation is rejected. The planner returns the best feasible empty, partial, or complete plan found during the iteration-limited search.
 
 ## 8. Full-day simulation
 
@@ -264,7 +264,6 @@ Active-path arrowheads are a read-only SVG projection of ordered path nodes. The
 - `InvalidInputError` — malformed scenario or schedule;
 - `NoPathError` — no available route between two places;
 - `InvalidPlanError` — invalid domain solution;
-- `SolverTimeout` — reserved for failure to return even an initial feasible result.
 
 An unreachable planning candidate is excluded rather than crashing the whole solve. A live unreachable active leg becomes `stuck`. Errors returned by the HTTP API are explicit JSON responses.
 

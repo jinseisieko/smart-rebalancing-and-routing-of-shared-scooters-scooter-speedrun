@@ -11,7 +11,7 @@ An independent prototype for the **Smart rebalancing and routing of shared scoot
 - **Full operating day:** Morning, Daytime, Evening, and Night use persistent station/depot stock and network incidents. Customer demand is conserved, night collection and charging are included, and the final map reports next-morning readiness.
 - **Interactive dashboard:** route sheets, per-leg paths, active direction arrows, live road controls, event logs, per-period metrics, fleet time, and hypothetical parallel time.
 
-The planner is a reproducible, time-bounded heuristic. It returns the best feasible empty, partial, or complete plan found and does not claim a globally optimal solution.
+The planner is a reproducible, iteration-limited heuristic with no wall-clock budget. It returns the best feasible empty, partial, or complete plan found and does not claim a globally optimal solution.
 
 Module contracts and algorithm details are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -63,7 +63,7 @@ Solver options precede the subcommand:
 
 ```bash
 python3 -m scooter_rebalancing \
-  --random-seed 42 --time-budget-ms 250 --max-iterations 100 \
+  --random-seed 42 --max-iterations 100 \
   solve examples/graph_demo.json
 ```
 
@@ -144,7 +144,7 @@ Both our planner and the external `greedy` baseline are compared by the same unc
 ```bash
 PYTHONPATH=src python3 -m comparison.benchmark_v2_adapter \
   third_party/benchmarks_v2/cases/edge_single_transfer.json \
-  --time-budget-ms 250 --max-iterations 100
+  --max-iterations 100
 ```
 
 See [`comparison/README.md`](comparison/README.md) for semantic differences, runtime definitions, and the isolated adapter tests. External files retain their original contents and language; all our repository files and documentation remain in English.
