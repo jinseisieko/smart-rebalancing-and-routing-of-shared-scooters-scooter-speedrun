@@ -157,8 +157,19 @@ function routeMarkup(route, simulationRoute) {
   return ['<span class="stop"><b>depot</b></span>', ...chips].join('<span class="stop-arrow">→</span>');
 }
 
+function pathLegsMarkup(paths) {
+  if (!paths.length) return "";
+  const legs = paths.map((path) => {
+    const roads = (path.edge_ids || []).join(" → ") || "Direct Euclidean path";
+    const active = path.active ? " · active" : "";
+    return `<li><b>${escapeHtml(path.origin_place_id)} → ${escapeHtml(path.destination_place_id)}</b><span>${formatNumber(path.distance_km, 1)} km · ${formatNumber(path.travel_minutes, 1)} min${active}</span><small>${escapeHtml(roads)}</small></li>`;
+  }).join("");
+  return `<details class="path-legs"><summary>Path legs (${paths.length})</summary><ol>${legs}</ol></details>`;
+}
+
 function renderRoutes() {
   const simulationRoutes = snapshot?.simulation?.routes || [];
+  const simulationPaths = snapshot?.simulation?.paths || [];
   const solutionRoutes = snapshot?.solution?.solution?.routes || [];
   const routes = simulationRoutes.length ? simulationRoutes : solutionRoutes;
   if (!routes.length) {
@@ -168,12 +179,15 @@ function renderRoutes() {
   const completed = new Map((snapshot?.solution?.routes || []).map((route) => [route.truck_id, route]));
   $("route-list").innerHTML = routes.map((route) => {
     const report = completed.get(route.truck_id);
-    const subline = report
-      ? `${formatNumber(report.distance_km, 1)} km · ${formatNumber(report.minutes, 1)} min`
-      : simulationRoutes.length
-        ? `${formatNumber(route.distance_km, 1)} km · ${formatNumber(route.minutes, 1)} min · ${escapeHtml(route.status)}`
+    const subline = simulationRoutes.length
+      ? `${formatNumber(route.distance_km, 1)} km · ${formatNumber(route.minutes, 1)} min · ${escapeHtml(route.status)}`
+      : report
+        ? `${formatNumber(report.distance_km, 1)} km · ${formatNumber(report.minutes, 1)} min`
         : `${route.stops.length} scheduled stops`;
-    return `<article class="route-card"><header><strong>${escapeHtml(route.truck_id)}</strong><span>${subline}</span></header><div class="stop-chain">${routeMarkup(route, simulationRoutes.length > 0)}</div></article>`;
+    const paths = simulationRoutes.length
+      ? simulationPaths.filter((path) => path.truck_id === route.truck_id)
+      : report?.paths || [];
+    return `<article class="route-card"><header><strong>${escapeHtml(route.truck_id)}</strong><span>${subline}</span></header><div class="stop-chain">${routeMarkup(route, simulationRoutes.length > 0)}</div>${pathLegsMarkup(paths)}</article>`;
   }).join("");
 }
 
