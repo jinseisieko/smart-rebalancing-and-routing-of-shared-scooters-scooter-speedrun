@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "scooter-rebalancing"
 version = "0.1.0"
-description = "Smart shared-scooter rebalancing, weighted routing, and incident replanning"
+description = "Independent scooter rebalancing with regret insertion, Tabu Search, A*, and full-day simulation"
 readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "MIT"}
