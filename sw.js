@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE = "scooter-ops-v6";
+const CACHE = "scooter-ops-v7";
 const SHELL = ["/", "/style.css", "/app.js", "/manifest.webmanifest", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
