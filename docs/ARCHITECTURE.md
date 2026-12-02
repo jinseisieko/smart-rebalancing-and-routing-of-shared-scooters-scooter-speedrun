@@ -585,6 +585,14 @@ The benchmark field `vehicle_minutes` corresponds to $T_{\text{sum}}$, while the
 
 Because the benchmark and live simulator execute routes sequentially, actual sequential completion time is $T_{\text{sum}}$. The reported makespan $T_{\max}$ describes hypothetical parallel completion of the same route durations. Total distance and total vehicle time do not depend on parallelism. This distinction applies to every period; cumulative full-day distance, vehicle time, unmet target, uncollected count, and score aggregate the finalized period metrics.
 
+Full-day `day_metrics.parallel_minutes` combines the per-period makespans, including the active period's live value:
+
+$$
+T_{\text{parallel}}=\sum_p \max_v T_{p,v}.
+$$
+
+Periods remain sequential, while vans are treated as parallel only within each period for this hypothetical measurement. Therefore $T_{\text{parallel}} \leq T_{\text{sum}}$ for the day. The existing `day_metrics.makespan_minutes` remains the maximum single-period makespan; it is not the full-day parallel elapsed time.
+
 ### 4.8. `adapters.benchmark` — shared-suite integration
 
 This module contains three functions:
@@ -736,7 +744,7 @@ The UI receives a ready-to-render `SimulationView`:
 }
 ```
 
-`metrics` contains current-period values in day mode. `periods` supplies the four-slot timeline and completed-period summaries, while `day_metrics` supplies cumulative totals and depot/station inventory. `routes` contains route sheets with actual live distance, time, and status.
+`metrics` contains current-period values in day mode. `periods` supplies the four-slot timeline and completed-period summaries, while `day_metrics` supplies cumulative totals and depot/station inventory. Its `parallel_minutes` field powers the top-right **Parallel time** display and updates on every live step; **Fleet time** continues to display `total_vehicle_minutes`. The per-slot **Slot makespan** card below the map remains separate. `routes` contains route sheets with actual live distance, time, and status.
 
 Each path includes `truck_id`, ordered `place_ids`, `edge_ids`, distance, travel time, and an `active` flag. Completed paths and already traversed legs have `active=false`; the current shortest-path preview has `active=true`.
 

@@ -70,7 +70,7 @@ Before each slot, `DaySimulation` derives a new immutable `Scenario` from carrie
 
 Before night rebalancing, previously collected scooters are charged and distributed to stations using `charging_return_weights` and largest-remainder rounding. Night collection covers every remaining low-battery scooter. Scooters collected during night routes are charged at day completion and retained at the depot as ready stock. The final map compares station stock with Morning targets, making next-morning readiness explicit.
 
-The top timeline reports cumulative day distance, fleet time, charging, and completed slots. The five metric cards below the map remain slot-specific; completed slots retain their own distance and unmet-target summaries in the timeline.
+The top timeline reports cumulative day distance, fleet time, parallel time, charging, and completed slots. **Fleet time** sums all van-route durations. **Parallel time** sums the makespan of each sequential slot, so it shows the elapsed working time if the vans within each slot ran in parallel; both values update live after every step. The five metric cards below the map remain slot-specific, including **Slot makespan** for the current slot. Completed slots retain their own distance and unmet-target summaries in the timeline.
 
 ## Solve one scenario
 
