@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from comparison.benchmark_v2_adapter import BenchmarkV2Adapter, COMPARISON_MODE
+from comparison.run_suite import summarize
 from scooter_rebalancing.core import SolverConfig
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +51,37 @@ class ComparisonAdapterTests(unittest.TestCase):
             if any(token in path.read_text(encoding="utf-8") for token in forbidden)
         ]
         self.assertEqual(offenders, [])
+
+
+class SummaryTests(unittest.TestCase):
+    @staticmethod
+    def _row(ours_complete: bool) -> dict:
+        def result(complete: bool, distance: float) -> dict:
+            return {
+                "status": "ok",
+                "complete": complete,
+                "unmet_target": 0 if complete else 4,
+                "distance_km": distance,
+                "makespan_minutes": 10.0,
+                "reroute_count": 0,
+                "planning_runtime_ms": 2.0,
+            }
+
+        return {
+            "difficulty": "easy",
+            "results": {
+                "ours_tabu": result(ours_complete, 10.0),
+                "third_party_greedy": result(True, 12.0),
+            },
+        }
+
+    def test_quality_uses_only_paired_complete_cases(self) -> None:
+        summary = summarize([self._row(True), self._row(False)])
+        self.assertEqual(summary["total_cases"], 2)
+        self.assertEqual(summary["paired_complete_cases"], 1)
+        self.assertEqual(summary["methods"]["ours_tabu"]["incomplete"], 1)
+        self.assertEqual(summary["paired_quality"]["distance_wins"], 1)
+        self.assertEqual(summary["paired_quality"]["mean_distance_delta_km"], -2.0)
 
 
 if __name__ == "__main__":
