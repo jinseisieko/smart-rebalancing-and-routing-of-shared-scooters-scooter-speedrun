@@ -12,7 +12,7 @@ A modular prototype for the **Smart rebalancing and routing of shared scooters**
 - **Benchmark integration:** strict solution JSON, unmodified external `evaluate()`, `ours / greedy / no_op` comparisons, CSV rows, grouped summaries, saved solutions, and per-case errors.
 - **Dynamic simulation:** period and live traffic multipliers, road blocking/reopening, local path replanning, old/new path logs, and explicit stuck states.
 - **Full operating day:** Morning, Daytime, Evening, and Night profiles; conserved customer trips; stock carried between slots; replanning before every slot; night collection, charging, and next-morning preparation.
-- **Demo:** responsive browser dashboard, four-period timeline, cumulative and per-slot metrics, route sheets with live distance/time, live map, incident controls, event log, and a standard-library REST API.
+- **Demo:** responsive browser dashboard, four-period timeline, cumulative and per-slot metrics, route sheets with live distance/time, a live map with directional arrows on the active leg, incident controls, event log, and a standard-library REST API.
 
 The module boundaries and interaction contracts are defined in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
@@ -41,6 +41,8 @@ A complete incident-enabled day demonstration:
 4. Click **Step** for one station/transition at a time, or **Run live** to execute continuously. **Pause** stops live execution without losing state.
 5. Follow the timeline through Daytime, Evening, and Night. Blocked roads and live traffic settings persist across slot boundaries.
 6. At **DAY COMPLETE**, inspect cumulative distance/time, charged scooters, per-slot metrics, and station stock against the next-morning targets.
+
+The cyan dashed line is the active next leg. Its arrowheads are placed at segment midpoints and point from the van's current position toward its next stop. After a closure or traffic change, they follow the replanned A* path. Completed/inactive route segments and ordinary roads deliberately have no arrowheads, keeping the map readable.
 
 Use **Solve current slot** and **Start current slot** only for the original independent single-period workflow. **Reset operation** clears either mode.
 
@@ -173,11 +175,11 @@ The benchmark objective is minimized:
 score = 100 × unmet_target + 50 × uncollected + total_distance_km
 ```
 
-The scenario weights remain configurable. `total_vehicle_minutes` is the sum of route durations; `makespan_minutes` is the maximum route duration. They are deliberately separate metrics.
+The scenario weights remain configurable. `total_vehicle_minutes` is the sum of route durations; `makespan_minutes` is the maximum route duration. They are deliberately separate metrics. Because both the benchmark and live replay execute routes sequentially, actual sequential completion time is `total_vehicle_minutes`. `makespan_minutes` instead describes when the same routes would finish if their durations ran in parallel; it is not the wall-clock duration of the sequential replay.
 
 ## MVP boundaries
 
-- The external benchmark executes routes sequentially; this implementation preserves that order exactly.
+- The external benchmark executes routes sequentially; the live simulation preserves that order exactly rather than merely animating parallel routes sequentially.
 - Incidents are applied between leg traversals. The UI may animate a leg, but domain state changes only at discrete stops.
 - Customer demand is applied as one conserved aggregate transition after a slot's rebalancing routes finish; the simulation does not model individual customer timestamps.
 - Replanning is local to the next leg. Global task reoptimization after an incident is future work.
