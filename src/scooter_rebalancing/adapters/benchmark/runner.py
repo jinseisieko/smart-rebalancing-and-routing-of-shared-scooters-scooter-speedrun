@@ -1,23 +1,21 @@
-"""Run our planner and the unmodified external evaluator over benchmark cases."""
+"""Run the v2 planner through explicit paths and the unmodified evaluator."""
 
 from __future__ import annotations
 
 import csv
+import hashlib
 import importlib.util
 import json
 import os
 import time
-from dataclasses import asdict
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from ...core import NetworkState, Planner, SolverConfig
-from ...execution import execute_plan
-from ...metrics import calculate_metrics
-from ...routing import EuclideanRouter
-from ..input import BenchmarkLoader
-from .export import export_solution
+from ...core import SolverConfig
+from ...planner import GraphV2Planner
+from ...routing import WeightedGraphRouter
+from .export import export_v2_solution
 from .models import CaseRunResult, SuiteResult
 
 CSV_FIELDS = [
@@ -26,14 +24,13 @@ CSV_FIELDS = [
     "period",
     "method",
     "status",
+    "complete",
     "unmet_target",
-    "uncollected",
     "target_coverage",
-    "collection_coverage",
     "distance_km",
     "vehicle_minutes",
     "makespan_minutes",
-    "score",
+    "reroute_count",
     "runtime_ms",
     "error",
 ]
@@ -44,7 +41,7 @@ def _load_evaluator(path: Path) -> ModuleType:
 
     if not path.is_file():
         raise FileNotFoundError(f"External evaluator not found: {path}")
-    specification = importlib.util.spec_from_file_location("scooter_external_benchmark", path)
+    specification = importlib.util.spec_from_file_location("scooter_external_benchmark_v2", path)
     if specification is None or specification.loader is None:
         raise ImportError(f"Cannot import external evaluator: {path}")
     module = importlib.util.module_from_spec(specification)
@@ -57,20 +54,19 @@ def _default_evaluator_path() -> Path:
 
 
 def _metric_row(metrics: dict[str, Any]) -> dict[str, Any]:
-    row = {key: value for key, value in metrics.items() if key != "routes"}
-    row["makespan_minutes"] = max(
-        (route["minutes"] for route in metrics.get("routes", [])),
-        default=0.0,
-    )
-    return row
+    return {
+        key: value
+        for key, value in metrics.items()
+        if key not in {"routes", "final_stock"}
+    }
 
 
 class BenchmarkRunner:
-    """Reusable evaluator binding and solver configuration."""
+    """Reusable benchmark v2 evaluator binding and solver configuration."""
 
     def __init__(
         self,
-        planner: Planner,
+        planner: GraphV2Planner,
         evaluator_path: Path | None = None,
         config: SolverConfig | None = None,
     ) -> None:
@@ -80,57 +76,36 @@ class BenchmarkRunner:
         self.evaluator = _load_evaluator(self.evaluator_path)
 
     def run_case(self, case_path: Path) -> CaseRunResult:
-        """Solve and independently evaluate one case."""
+        """Solve one weighted-graph case and evaluate its explicit actual paths."""
 
         started = time.perf_counter()
         case_id = case_path.stem
         difficulty = "unknown"
         period = "unknown"
         try:
-            loaded = BenchmarkLoader().load(case_path)
-            case = loaded.raw_source
-            assert case is not None
+            case = json.loads(case_path.read_text(encoding="utf-8-sig"))
+            self.evaluator.validate_case(case)
             case_id = case["id"]
-            difficulty = case.get("difficulty", "unknown")
+            difficulty = case["difficulty"]
             period = case["period"]
-            scenario = loaded.scenario
-            router = EuclideanRouter(scenario.places, case["speed_kmh"])
-            network_state = NetworkState(period=scenario.period)
-            plan = self.planner.plan(scenario, router, network_state, self.config)
-            solution = export_solution(plan)
-            internal = execute_plan(scenario, plan, router, network_state)
-            if not internal.feasible:
-                raise ValueError("; ".join(internal.violations))
-            external_metrics = self.evaluator.evaluate(case, solution)
-            internal_metrics = calculate_metrics(
-                scenario,
-                internal,
-                (time.perf_counter() - started) * 1000,
-            )
-            if abs(internal_metrics.score - external_metrics["score"]) > 1e-7:
-                raise ValueError("Internal and external scores disagree")
+            router = WeightedGraphRouter(case)
+
+            def evaluate(stop_solution: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+                solution = export_v2_solution(case, stop_solution, router)
+                return solution, self.evaluator.evaluate(case, solution)
+
+            solution, external_metrics = self.planner.optimize(case, self.config, evaluate)
             metrics = _metric_row(external_metrics)
-            metrics["makespan_minutes"] = internal_metrics.makespan_minutes
-            exported_stops = {
-                route["truck_id"]: route["stops"] for route in solution["routes"]
-            }
             route_sheet = {
                 "case_id": case_id,
                 "difficulty": difficulty,
                 "period": period,
                 "status": "ok",
+                "routing_mode": "explicit_edge_ids",
                 "solution": solution,
                 "metrics": metrics,
-                "routes": [
-                    {
-                        "truck_id": route.truck_id,
-                        "stops": exported_stops[route.truck_id],
-                        "distance_km": route.distance_km,
-                        "minutes": route.minutes,
-                        "paths": [asdict(path) for path in route.paths],
-                    }
-                    for route in internal.state.completed_routes
-                ],
+                "routes": external_metrics["routes"],
+                "final_stock": external_metrics["final_stock"],
             }
             return CaseRunResult(
                 case_id=case_id,
@@ -154,16 +129,73 @@ class BenchmarkRunner:
             )
 
     def _baseline(self, case: dict[str, Any], method: str) -> dict[str, Any]:
-        solution = {"routes": []} if method == "no_op" else self.evaluator.greedy(case)
+        if method == "no_op":
+            return self.evaluator.evaluate(case, {"routes": []})
+        stop_solution = self.evaluator.greedy(case)
+        solution = export_v2_solution(case, stop_solution, WeightedGraphRouter(case))
         return self.evaluator.evaluate(case, solution)
 
+    @staticmethod
+    def _comparison(rows: list[dict[str, Any]]) -> dict[str, int]:
+        indexed = {
+            (row["case_id"], row["method"]): row
+            for row in rows
+            if row["status"] == "ok" and row["method"] in {"ours", "greedy"}
+        }
+        result = {
+            "better": 0,
+            "tie": 0,
+            "worse": 0,
+            "incomplete_ours": 0,
+            "incomplete_greedy": 0,
+        }
+        for case_id in {key[0] for key in indexed}:
+            ours = indexed.get((case_id, "ours"))
+            greedy = indexed.get((case_id, "greedy"))
+            if ours is None or greedy is None:
+                continue
+            if not ours["complete"]:
+                result["incomplete_ours"] += 1
+            if not greedy["complete"]:
+                result["incomplete_greedy"] += 1
+            if not ours["complete"] or not greedy["complete"]:
+                continue
+            difference = ours["distance_km"] - greedy["distance_km"]
+            if difference < -1e-9:
+                result["better"] += 1
+            elif difference > 1e-9:
+                result["worse"] += 1
+            else:
+                result["tie"] += 1
+        return result
+
+    def _manifest_summary(self, cases_dir: Path, paths: list[Path]) -> dict[str, Any]:
+        manifest_path = cases_dir.parent / "manifest.json"
+        if not manifest_path.is_file():
+            return {}
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8-sig"))
+        if manifest["version"] != 2 or manifest["total_cases"] != len(paths):
+            raise ValueError("Benchmark v2 manifest does not match the selected cases")
+        expected = {entry["file"]: entry["sha256"] for entry in manifest["cases"]}
+        actual = {f"cases/{path.name}": path for path in paths}
+        if set(actual) != set(expected):
+            raise ValueError("Benchmark v2 manifest case list mismatch")
+        for name, path in actual.items():
+            if hashlib.sha256(path.read_bytes()).hexdigest() != expected[name]:
+                raise ValueError(f"Benchmark v2 checksum mismatch: {path.name}")
+        return {
+            "manifest_verified": True,
+            "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+        }
+
     def run_suite(self, cases_dir: Path, output_dir: Path) -> SuiteResult:
-        """Compare ours, greedy, and no-op; write CSV, solutions, and summary JSON."""
+        """Compare complete explicit-path solutions and save reproducible artifacts."""
 
         started = time.perf_counter()
         paths = sorted(cases_dir.glob("*.json"))
         if not paths:
             raise ValueError(f"No case JSON files in {cases_dir}")
+        manifest_summary = self._manifest_summary(cases_dir, paths)
         output_dir.mkdir(parents=True, exist_ok=True)
         solutions_dir = output_dir / "solutions"
         solutions_dir.mkdir(exist_ok=True)
@@ -174,22 +206,24 @@ class BenchmarkRunner:
             ours = self.run_case(path)
             case = json.loads(path.read_text(encoding="utf-8-sig"))
             if ours.status == "ok" and ours.metrics is not None:
-                row = {
-                    "case_id": ours.case_id,
-                    "difficulty": ours.difficulty,
-                    "period": ours.period,
-                    "method": "ours",
-                    "status": "ok",
-                    **ours.metrics,
-                    "runtime_ms": ours.runtime_ms,
-                    "error": "",
-                }
-                suite.rows.append(row)
+                suite.rows.append(
+                    {
+                        "case_id": ours.case_id,
+                        "difficulty": ours.difficulty,
+                        "period": ours.period,
+                        "method": "ours",
+                        "status": "ok",
+                        **ours.metrics,
+                        "runtime_ms": ours.runtime_ms,
+                        "error": "",
+                    }
+                )
                 (solutions_dir / f"{ours.case_id}.ours.json").write_text(
                     json.dumps(ours.solution, indent=2) + "\n",
                     encoding="utf-8",
                 )
-                assert ours.route_sheet is not None
+                if ours.route_sheet is None:
+                    raise ValueError(f"Missing route sheet for {ours.case_id}")
                 (route_sheets_dir / f"{ours.case_id}.route-sheet.json").write_text(
                     json.dumps(ours.route_sheet, indent=2) + "\n",
                     encoding="utf-8",
@@ -214,7 +248,7 @@ class BenchmarkRunner:
                     suite.rows.append(
                         {
                             "case_id": case["id"],
-                            "difficulty": case.get("difficulty", "unknown"),
+                            "difficulty": case["difficulty"],
                             "period": case["period"],
                             "method": method,
                             "status": "ok",
@@ -227,7 +261,7 @@ class BenchmarkRunner:
                     suite.rows.append(
                         {
                             "case_id": case["id"],
-                            "difficulty": case.get("difficulty", "unknown"),
+                            "difficulty": case["difficulty"],
                             "period": case["period"],
                             "method": method,
                             "status": "error",
@@ -235,14 +269,24 @@ class BenchmarkRunner:
                             "error": str(error),
                         }
                     )
+                    suite.failures.append({"case_id": case["id"], "method": method, "error": str(error)})
         self._write_csv(output_dir / "results.csv", suite.rows)
         suite.groups = self._groups(suite.rows)
         suite.runtime_ms = (time.perf_counter() - started) * 1000
         summary = suite.to_dict()
+        summary.update(manifest_summary)
         summary["cases"] = len(paths)
+        summary["solutions"] = len(list(solutions_dir.glob("*.ours.json")))
         summary["route_sheets"] = len(list(route_sheets_dir.glob("*.route-sheet.json")))
-        summary["corpus_version"] = 1
+        summary["complete_solutions"] = sum(
+            row["method"] == "ours" and row["status"] == "ok" and bool(row.get("complete"))
+            for row in suite.rows
+        )
+        summary["ours_vs_greedy"] = self._comparison(suite.rows)
+        summary["corpus_version"] = 2
+        summary["routing_mode"] = "explicit_edge_ids"
         summary["evaluator"] = str(self.evaluator_path)
+        summary["evaluator_sha256"] = hashlib.sha256(self.evaluator_path.read_bytes()).hexdigest()
         summary["solver_config"] = {
             "random_seed": self.config.random_seed,
             "time_budget_ms": self.config.time_budget_ms,
@@ -264,28 +308,41 @@ class BenchmarkRunner:
     @staticmethod
     def _groups(rows: list[dict[str, Any]]) -> dict[str, Any]:
         groups: dict[str, Any] = {}
+        metric_fields = ("distance_km", "makespan_minutes", "vehicle_minutes", "reroute_count")
         for row in rows:
             if row["status"] != "ok":
                 continue
             key = f"{row['difficulty']}|{row['period']}"
             method = groups.setdefault(key, {}).setdefault(
                 row["method"],
-                {"runs": 0, "score": 0.0, "distance_km": 0.0, "unmet_target": 0, "uncollected": 0},
+                {
+                    "runs": 0,
+                    "complete_runs": 0,
+                    "unmet_target": 0,
+                    **{field: 0.0 for field in metric_fields},
+                },
             )
             method["runs"] += 1
-            for field in ("score", "distance_km", "unmet_target", "uncollected"):
+            method["unmet_target"] += row["unmet_target"]
+            if not row["complete"]:
+                continue
+            method["complete_runs"] += 1
+            for field in metric_fields:
                 method[field] += row[field]
         for methods in groups.values():
             for method, values in methods.items():
-                runs = values["runs"]
-                for field in ("score", "distance_km", "unmet_target", "uncollected"):
-                    values[f"average_{field}"] = values.pop(field) / runs
+                complete_runs = values["complete_runs"]
+                values["average_unmet_target"] = values.pop("unmet_target") / values["runs"]
+                for field in metric_fields:
+                    values[f"average_{field}"] = (
+                        values.pop(field) / complete_runs if complete_runs else None
+                    )
         return groups
 
 
 def run_case(
     case_path: Path,
-    planner: Planner,
+    planner: GraphV2Planner,
     evaluator_path: Path | None = None,
     config: SolverConfig | None = None,
 ) -> CaseRunResult:
@@ -294,7 +351,7 @@ def run_case(
 
 def run_suite(
     cases_dir: Path,
-    planner: Planner,
+    planner: GraphV2Planner,
     output_dir: Path = Path("results/benchmark"),
     evaluator_path: Path | None = None,
     config: SolverConfig | None = None,
