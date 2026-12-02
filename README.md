@@ -126,7 +126,7 @@ PYTHONPATH=src SCOOTER_BENCHMARK_ROOT=/path/to/benchmarks \
   python3 -m unittest discover -v
 ```
 
-The 24-test suite covers execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, dynamic replanning, full-day stock conservation, demand flow, night charging, incident persistence, next-morning readiness, orchestration, strict export, and representative external benchmark cases.
+The test suite covers execution semantics, capacity and stock violations, automatic return/unloading, A*, traffic, closures, unreachable destinations, planner reproducibility, dynamic replanning, full-day stock conservation, live and cumulative parallel time, demand flow, night charging, incident persistence, next-morning readiness, orchestration, strict export, and representative external benchmark cases.
 
 ### Verified corpus result
 
