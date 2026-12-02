@@ -44,7 +44,7 @@ Graph JSON ──────► GraphLoader ──────┘              
                                               Router ◄───┘      Execution Engine
                                                 ▲                     │
                                                 │                     ▼
-                                     RoadBlock / Traffic        ExecutionResult
+                                        RoadBlock / Traffic        ExecutionResult
                                                 │                     │
                                                 ▼                     ▼
                                         Dynamic Replanning          Metrics
@@ -53,7 +53,6 @@ Graph JSON ──────► GraphLoader ──────┘              
                                         ▼                             ▼
                               Benchmark Solution JSON             Demo / UI
                                         │
-                                        ▼
                               External evaluate()
 ```
 
@@ -338,9 +337,14 @@ Module constraints:
 Internal components:
 
 - `TaskBuilder` — surpluses, deficits, and collection tasks;
-- `ConstructionHeuristic` — fast feasible multi-trip construction;
-- `LocalSearch` — Simulated Annealing over trip order and truck assignment;
+- `ConstructionHeuristic` — fast feasible multi-trip construction with two independent deterministic priorities: weighted score gain per distance and distance per moved/collected scooter;
+- `HeuristicPlanner` — replays both initial plans and selects the feasible candidate with the lower objective value before improvement;
+- `LocalSearch` — Simulated Annealing over trip order and truck assignment, with swap, move, reverse, and merge operators;
 - `Objective` — objective-function evaluation with a small makespan tie-break.
+
+The merge operator concatenates two depot-to-depot trips while removing their shared intermediate depot stop. It can combine trips on one truck or move work between trucks. Every generated candidate is replayed by `execute_plan()`; an infeasible merge is discarded. Merge is included twice in the operation tuple so that the search samples this useful neighborhood more frequently.
+
+This is a time-bounded heuristic, not an exact global optimizer. It returns the best feasible plan found and does not certify minimum distance or an optimal zone order. A known-route regression test verifies one short expected path, while corpus comparisons measure empirical quality against the supplied baselines.
 
 For benchmark comparisons, use its exact objective:
 
@@ -624,12 +628,15 @@ def run_suite(cases_dir: Path, planner: Planner) -> SuiteResult: ...
 1. reads the case;
 2. creates a `Scenario` and `EuclideanRouter`;
 3. runs the planner;
-4. exports the `Plan`;
+4. exports the strict `Plan` solution;
 5. calls the external `evaluate()`;
-6. saves the solution, metrics, and runtime;
-7. records errors without interrupting the remaining suite.
+6. checks internal and external score agreement;
+7. returns the solution, metrics, runtime, and a complete route sheet;
+8. records errors without interrupting the remaining suite.
 
-`run_suite()` produces CSV output, aggregates by difficulty and period, an `ours / greedy / no_op` comparison, an error list, and runtime statistics. The external evaluator remains unchanged. Full-day orchestration is not injected into this strict benchmark path.
+The route sheet is a separate presentation artifact, not an extension of the strict evaluator schema. It contains the case identity, strict allocation solution, metrics including makespan, and every completed van route with stops, distance, minutes, and per-leg `PathResult` data. Each leg includes origin, destination, ordered place and edge IDs, distance, travel time, and network revision.
+
+`run_suite()` produces CSV output, aggregates by difficulty and period, an `ours / greedy / no_op` comparison, an error list, and runtime statistics. For every successful case it writes both `solutions/<case_id>.ours.json` and `route_sheets/<case_id>.route-sheet.json`; `summary.json` records the route-sheet count. The external evaluator remains unchanged. Full-day orchestration is not injected into this strict benchmark path.
 
 ### 4.9. `app` — orchestrator and local application service
 
@@ -662,7 +669,7 @@ case.json
   → execute_plan()
   → export_solution()
   → external evaluate()
-  → solution.json + metrics.json
+  → solution.json + route-sheet.json + aggregated metrics
 ```
 
 ### Independent single-period demonstration
@@ -706,7 +713,7 @@ The standard-library HTTP server exposes a small REST API:
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/api/simulation/state` | Return scenario, solution, configuration, and simulation snapshot |
-| `POST` | `/api/scenarios/load` | Load a named JSON file from the configured examples directory |
+| `POST` | `/api/scenarios/load` | Load a named JSON file from the examples directory |
 | `POST` | `/api/solve` | Build and validate an independent current-slot plan |
 | `POST` | `/api/simulation/start` | Start the independent current-slot simulation |
 | `POST` | `/api/simulation/start-day` | Start the persistent four-period workflow at 07:00 |
@@ -746,6 +753,8 @@ The UI receives a ready-to-render `SimulationView`:
 
 `metrics` contains current-period values in day mode. `periods` supplies the four-slot timeline and completed-period summaries, while `day_metrics` supplies cumulative totals and depot/station inventory. Its `parallel_minutes` field powers the top-right **Parallel time** display and updates on every live step; **Fleet time** continues to display `total_vehicle_minutes`. The per-slot **Slot makespan** card below the map remains separate. `routes` contains route sheets with actual live distance, time, and status.
 
+Each route card lists its ordered stops and has an expandable per-leg path sheet. Before simulation starts, the cards use the solved plan's paths and metrics. Once a simulation exists, live route distance, minutes, and status take precedence over the stale pre-simulation summary, and paths are grouped by `truck_id`. Each leg displays origin, destination, distance, travel time, edge IDs, and whether it is active.
+
 Each path includes `truck_id`, ordered `place_ids`, `edge_ids`, distance, travel time, and an `active` flag. Completed paths and already traversed legs have `active=false`; the current shortest-path preview has `active=true`.
 
 ### Map direction presentation
@@ -759,7 +768,7 @@ This is presentation-only behavior:
 - replanning replaces the active path and therefore its arrows;
 - the arrows do not imply parallel van execution.
 
-The root `app.js`, `style.css`, and `sw.js` mirror `src/scooter_rebalancing/static/`. Any frontend change must keep both copies byte-for-byte synchronized and advance the service-worker cache version so an installed dashboard does not retain stale assets.
+The root `index.html`, `app.js`, `style.css`, and `sw.js` mirror `src/scooter_rebalancing/static/`. Any frontend change must keep both copies byte-for-byte synchronized and advance the service-worker cache version so an installed dashboard does not retain stale assets. The detailed route-sheet update uses cache namespace `scooter-ops-v6`.
 
 ## 7. Work distribution
 
@@ -783,13 +792,14 @@ The completed implementation followed this sequence:
 2. Run `edge_single_transfer` through the complete pipeline.
 3. Connect the external `evaluate()` without modifying it.
 4. Reproduce `no_op` and `greedy` across the complete suite.
-5. Add the construction heuristic and Simulated Annealing planner.
+5. Add score-oriented construction and Simulated Annealing.
 6. Add the road graph and A*.
 7. Add sequential live execution, road-closure handling, and local replanning.
 8. Connect the browser UI and REST API.
 9. Produce result tables and route sheets for the presentation.
 10. Add typed full-day schedules, persistent stock/depot/network state, aggregate demand, charging, and next-morning readiness.
 11. Add the four-period timeline, live route metrics, active-path direction arrows, and responsive browser verification.
+12. Add distance-oriented dual construction, best-feasible initial selection, SA trip merging, complete benchmark route-sheet exports, and expandable per-leg UI details.
 
 Future changes should update this document when they alter a contract, invariant, execution order, metric meaning, or module boundary. Purely visual adjustments need only keep the UI presentation section accurate.
 
@@ -808,7 +818,10 @@ Future changes should update this document when they alter a contract, invariant
 - supports empty, partial, and multi-trip solutions;
 - does not hang when global scooter supply is insufficient;
 - is reproducible with a fixed seed;
-- respects the configured time budget.
+- respects the configured time budget;
+- evaluates both score-oriented and distance-oriented initial plans;
+- can merge feasible trips to remove unnecessary depot returns;
+- reports empirical quality without claiming an exact global optimum.
 
 ### Execution and full-day orchestration
 
@@ -825,6 +838,7 @@ Future changes should update this document when they alter a contract, invariant
 - every generated solution either passes the external `evaluate()` or appears explicitly in the error report;
 - results are compared with `greedy` and `no_op` on identical cases;
 - solutions, metrics, runtime, and corpus version are stored;
+- every successful case has a complete route sheet with stops, per-van totals, and per-leg paths;
 - the external evaluator and strict solution format remain unchanged.
 
 ### Demonstration
@@ -832,6 +846,7 @@ Future changes should update this document when they alter a contract, invariant
 - zone assignments, routes, pickups, and drop-offs are visible;
 - total distance, total vehicle time, and $T_{\max}$ are displayed with their distinct semantics;
 - the timeline, clock, per-period metrics, cumulative metrics, route sheets, and morning-readiness state remain consistent;
+- route sheets expose ordered stops and every path leg, and live metrics replace stale solved summaries after execution starts;
 - blocking a road causes visible replanning and updates the active path;
 - active-path arrowheads show the actual travel direction, while inactive paths remain uncluttered;
 - unreachable destinations and insufficient demand stock are handled without crashing or teleporting;
