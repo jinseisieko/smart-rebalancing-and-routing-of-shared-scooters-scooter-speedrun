@@ -19,6 +19,7 @@ class SimulationTests(unittest.TestCase):
         loaded = GraphLoader().load(PROJECT_ROOT / "examples" / "graph_demo.json")
         self.scenario = loaded.scenario
         self.router = GraphRouter(self.scenario.places, loaded.road_network)
+        self.network = loaded.road_network
         self.state = NetworkState(period=self.scenario.period)
         self.plan = HeuristicPlanner().plan(
             self.scenario,
@@ -30,28 +31,38 @@ class SimulationTests(unittest.TestCase):
     def test_blocked_road_replans_and_completes(self):
         simulation = Simulation(self.router)
         view = simulation.start(self.scenario, self.plan, self.state)
-        self.assertEqual(view.paths[-1]["edge_ids"], ["e01"])
-        view = simulation.block_edge("e01")
+        blocked_edge = view.paths[-1]["edge_ids"][0]
+        view = simulation.block_edge(blocked_edge)
         replans = [event for event in view.events if event["kind"] == "route_replanned"]
         self.assertEqual(len(replans), 1)
-        self.assertNotIn("e01", replans[0]["details"]["new_edge_ids"])
-        self.assertIn("e01", view.blocked_edges)
+        self.assertNotIn(blocked_edge, replans[0]["details"]["new_edge_ids"])
+        self.assertIn(blocked_edge, view.blocked_edges)
         for _ in range(100):
             if view.status != "running":
                 break
             view = simulation.step()
         self.assertEqual(view.status, "completed", view.events[-3:])
         self.assertGreater(view.metrics["total_distance_km"], 0)
+        completed = {route.truck_id: route for route in simulation.state.completed_routes}
+        for route in view.routes:
+            self.assertEqual(route["distance_km"], completed[route["truck_id"]].distance_km)
+            self.assertEqual(route["minutes"], completed[route["truck_id"]].minutes)
 
     def test_unreachable_next_leg_marks_truck_stuck(self):
         simulation = Simulation(self.router)
         view = simulation.start(self.scenario, self.plan, self.state)
-        # Isolate the library's node while the first preview targets it.
-        for edge_id in ("e01", "e12", "e14"):
+        # Isolate whichever graph node the deterministic plan visits first.
+        target_node = view.paths[-1]["place_ids"][-1]
+        incident_edges = [
+            edge.id
+            for edge in self.network.edges.values()
+            if target_node in {edge.from_node, edge.to_node}
+        ]
+        for edge_id in incident_edges:
             view = simulation.block_edge(edge_id)
         self.assertEqual(view.status, "stuck")
         self.assertIsNone(simulation.preview)
-        view = simulation.unblock_edge("e01")
+        view = simulation.unblock_edge(incident_edges[0])
         self.assertEqual(view.status, "running")
         self.assertIsNotNone(simulation.preview)
 
