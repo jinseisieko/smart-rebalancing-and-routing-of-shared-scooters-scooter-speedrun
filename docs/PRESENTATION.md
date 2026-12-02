@@ -1,6 +1,6 @@
 # Scooter Speedrun — Presentation Source
 
-This document describes only the independent product implementation. Numerical evidence is added after a fresh run of the current planner; no measurements from superseded implementations are retained.
+This document describes only the independent product implementation. Numerical evidence comes from a fresh run of the current planner; no measurements from superseded implementations are retained.
 
 ## Product
 
@@ -78,6 +78,42 @@ L_i'=L_i+l_i,
 $$
 
 Fleet time sums route durations. Parallel time sums per-period makespans and is hypothetical; actual domain replay is sequential.
+
+## Fresh comparison evidence
+
+The current planner and the external `greedy` baseline were run on all 1,000 supplied cases on December 3, 2026. Both sides exported stop plans without `edge_ids`; the same unchanged external evaluator selected every path and calculated every comparison metric. This evaluates stop-plan quality with the evaluator's router, not our A*. The evaluator SHA-256 is `20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec432e09`. Our planner used seed 42, a 250 ms budget, and at most 100 Tabu Search iterations.
+
+### Completion and runtime over all 1,000 cases
+
+| Measure | Our Regret + Tabu | External greedy |
+|---|---:|---:|
+| Complete solutions | 670 | 1,000 |
+| Incomplete solutions | 330 | 0 |
+| Evaluation errors | 0 | 0 |
+| Mean planning runtime | 243.07 ms | 9.88 ms |
+| Median planning runtime | 250.15 ms | 2.19 ms |
+
+All 330 incomplete results from our planner are hard cases. Every easy, medium, and edge case completed. The external baseline completed every case and was substantially faster; this is a current limitation, not a hidden exclusion.
+
+### Quality over 670 paired-complete cases
+
+Only cases complete for both methods enter these quality statistics. Incomplete zero-distance plans are never counted as improvements.
+
+| Measure | Our Regret + Tabu | External greedy |
+|---|---:|---:|
+| Mean distance | 40.377 km | 44.490 km |
+| Mean makespan | 43.995 min | 42.868 min |
+
+Our mean distance is lower by 4.113 km, or 9.25%. Distance outcomes are 449 wins, 10 ties, and 211 losses. Makespan outcomes are 322 wins, 9 ties, and 339 losses. These are heuristic results, not proof of global optimality.
+
+By difficulty, our mean distance is 16.771 km versus 18.390 km on 331 easy pairs and 65.024 km versus 71.803 km on 330 medium pairs. On the nine edge pairs, ours is worse: 4.822 km versus 2.956 km. The complete per-case report is regenerated locally as `docs/presentation-data.json`; the compact publishable evidence is `docs/presentation-summary.json`.
+
+```bash
+PYTHONPATH=src python3 -m comparison.run_suite \
+  --cases third_party/benchmarks_v2/cases \
+  --output docs/presentation-data.json \
+  --time-budget-ms 250 --max-iterations 100
+```
 
 ## Live demonstration script
 

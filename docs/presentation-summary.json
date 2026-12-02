@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "mode": "evaluator_automatic_router",
+  "evaluator_sha256": "20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec432e09",
+  "config": {
+    "random_seed": 42,
+    "time_budget_ms": 250,
+    "max_iterations": 100
+  },
+  "summary": {
+    "total_cases": 1000,
+    "paired_complete_cases": 670,
+    "methods": {
+      "ours_tabu": {
+        "status_ok": 1000,
+        "complete": 670,
+        "incomplete": 330,
+        "errors": 0,
+        "mean_planning_runtime_ms": 243.07246178300284,
+        "median_planning_runtime_ms": 250.1489149999543,
+        "total_unmet_target": 21773,
+        "total_reroutes": 121
+      },
+      "third_party_greedy": {
+        "status_ok": 1000,
+        "complete": 1000,
+        "incomplete": 0,
+        "errors": 0,
+        "mean_planning_runtime_ms": 9.879733198995382,
+        "median_planning_runtime_ms": 2.1917600001870596,
+        "total_unmet_target": 0,
+        "total_reroutes": 115
+      }
+    },
+    "paired_quality": {
+      "ours_mean_distance_km": 40.37697014925373,
+      "third_party_greedy_mean_distance_km": 44.49035820895522,
+      "mean_distance_delta_km": -4.113388059701492,
+      "mean_distance_delta_percent": -9.245571906574424,
+      "ours_mean_makespan_minutes": 43.99474626865672,
+      "third_party_greedy_mean_makespan_minutes": 42.86846268656716,
+      "distance_wins": 449,
+      "distance_ties": 10,
+      "distance_losses": 211
+    },
+    "groups_by_difficulty": {
+      "easy": {
+        "paired_complete_cases": 331,
+        "ours_mean_distance_km": 16.771359516616315,
+        "third_party_greedy_mean_distance_km": 18.389758308157102,
+        "ours_mean_makespan_minutes": 23.659697885196373,
+        "third_party_greedy_mean_makespan_minutes": 24.98725075528701
+      },
+      "edge": {
+        "paired_complete_cases": 9,
+        "ours_mean_distance_km": 4.822222222222223,
+        "third_party_greedy_mean_distance_km": 2.9555555555555557,
+        "ours_mean_makespan_minutes": 7.333333333333333,
+        "third_party_greedy_mean_makespan_minutes": 5.333333333333333
+      },
+      "medium": {
+        "paired_complete_cases": 330,
+        "ours_mean_distance_km": 65.02378787878787,
+        "third_party_greedy_mean_distance_km": 71.80281818181818,
+        "ours_mean_makespan_minutes": 65.39127272727272,
+        "third_party_greedy_mean_makespan_minutes": 61.82754545454546
+      }
+    }
+  },
+  "evidence": {
+    "source_report": "docs/presentation-data.json",
+    "generated_utc": "2026-12-03",
+    "quality_rule": "Only cases complete for both methods enter distance and makespan comparisons.",
+    "routing_rule": "The unchanged external evaluator selects every path; these results do not measure our A*.",
+    "runtime_rule": "Planning runtime excludes evaluator replay. Full per-case records are regenerated with comparison/run_suite.py."
+  }
+}
