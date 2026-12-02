@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scooter_rebalancing.adapters.input import GraphLoader
 from scooter_rebalancing.core import NetworkState, SolverConfig
-from scooter_rebalancing.planner import HeuristicPlanner
+from scooter_rebalancing.planner import TabuPlanner
 from scooter_rebalancing.routing import GraphRouter
 from scooter_rebalancing.simulation import Simulation
 
@@ -21,7 +21,7 @@ class SimulationTests(unittest.TestCase):
         self.router = GraphRouter(self.scenario.places, loaded.road_network)
         self.network = loaded.road_network
         self.state = NetworkState(period=self.scenario.period)
-        self.plan = HeuristicPlanner().plan(
+        self.plan = TabuPlanner().plan(
             self.scenario,
             self.router,
             self.state,
@@ -69,10 +69,12 @@ class SimulationTests(unittest.TestCase):
     def test_traffic_change_increments_revision(self):
         simulation = Simulation(self.router)
         view = simulation.start(self.scenario, self.plan, self.state)
-        view = simulation.change_traffic("e01", 2.0)
-        self.assertEqual(view.network_revision, 1)
-        self.assertEqual(view.traffic_multipliers["e01"], 2.0)
-        self.assertTrue(any(event["kind"] == "traffic_changed" for event in view.events))
+        edge_id = view.paths[-1]["edge_ids"][0]
+        previous = view.network_revision
+        view = simulation.change_traffic(edge_id, 2.0)
+        self.assertEqual(view.network_revision, previous + 1)
+        self.assertEqual(view.traffic_multipliers[edge_id], 2.0)
+        self.assertEqual(view.status, "running")
 
 
 if __name__ == "__main__":

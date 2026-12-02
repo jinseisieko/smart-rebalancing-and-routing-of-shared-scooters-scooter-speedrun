@@ -17,7 +17,7 @@ from scooter_rebalancing.core import (
 )
 from scooter_rebalancing.execution import execute_plan
 from scooter_rebalancing.metrics import calculate_metrics
-from scooter_rebalancing.planner import HeuristicPlanner
+from scooter_rebalancing.planner import TabuPlanner
 
 from tests.helpers import simple_router, simple_scenario
 
@@ -29,8 +29,8 @@ class PlannerTests(unittest.TestCase):
         router = simple_router(scenario)
         state = NetworkState(period=scenario.period)
         config = SolverConfig(random_seed=7, time_budget_ms=100, max_iterations=25)
-        first = HeuristicPlanner().plan(scenario, router, state, config)
-        second = HeuristicPlanner().plan(scenario, router, state, config)
+        first = TabuPlanner().plan(scenario, router, state, config)
+        second = TabuPlanner().plan(scenario, router, state, config)
         self.assertEqual(first, second)
         self.assertEqual(scenario, before)
         result = execute_plan(scenario, first, router, state)
@@ -64,13 +64,13 @@ class PlannerTests(unittest.TestCase):
         )
         router = simple_router(scenario)
         state = NetworkState(period=scenario.period)
-        initial = HeuristicPlanner().plan(
+        initial = TabuPlanner().plan(
             scenario,
             router,
             state,
             SolverConfig(time_budget_ms=50, max_iterations=0),
         )
-        improved = HeuristicPlanner().plan(
+        improved = TabuPlanner().plan(
             scenario,
             router,
             state,
@@ -97,7 +97,7 @@ class PlannerTests(unittest.TestCase):
             service_minutes_per_scooter=scenario.service_minutes_per_scooter,
             weights=scenario.weights,
         )
-        plan = HeuristicPlanner().plan(
+        plan = TabuPlanner().plan(
             empty,
             simple_router(empty),
             NetworkState(),

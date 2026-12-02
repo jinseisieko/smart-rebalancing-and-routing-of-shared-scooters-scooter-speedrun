@@ -1,15 +1,47 @@
-"""Small deterministic scenarios shared by unit tests."""
+"""Small deterministic scenarios and a test-only direct router."""
 
 from __future__ import annotations
 
+import math
+
 from scooter_rebalancing.core import (
+    NetworkState,
+    PathResult,
     Place,
     Scenario,
     ScoreWeights,
     StationSpec,
     TruckSpec,
 )
-from scooter_rebalancing.routing import EuclideanRouter
+
+
+class DirectRouter:
+    """Simple Euclidean test double; production scenarios use A* GraphRouter."""
+
+    def __init__(self, places: dict[str, Place], speed_kmh: float = 30):
+        self.places = places
+        self.speed_kmh = speed_kmh
+
+    def shortest_path(self, origin: str, destination: str, state: NetworkState) -> PathResult:
+        first = self.places[origin]
+        second = self.places[destination]
+        distance = math.hypot(first.x_km - second.x_km, first.y_km - second.y_km)
+        return PathResult(
+            origin_place_id=origin,
+            destination_place_id=destination,
+            place_ids=[origin, destination],
+            edge_ids=[],
+            distance_km=distance,
+            travel_minutes=distance / self.speed_kmh * 60,
+            network_revision=state.revision,
+        )
+
+    def build_matrix(self, place_ids: list[str], state: NetworkState):
+        return {
+            (origin, destination): self.shortest_path(origin, destination, state)
+            for origin in place_ids
+            for destination in place_ids
+        }
 
 
 def simple_scenario() -> Scenario:
@@ -36,5 +68,5 @@ def simple_scenario() -> Scenario:
     )
 
 
-def simple_router(scenario: Scenario) -> EuclideanRouter:
-    return EuclideanRouter(scenario.places, speed_kmh=30)
+def simple_router(scenario: Scenario) -> DirectRouter:
+    return DirectRouter(scenario.places, speed_kmh=30)
