@@ -4,47 +4,57 @@
   "evaluator_sha256": "20aafab6e95d3930856facebdc01c571ba0c60bfcc03573743e2cca2ec432e09",
   "config": {
     "random_seed": 42,
-    "time_budget_ms": 250,
+    "wall_clock_time_limit": null,
     "max_iterations": 100
   },
   "summary": {
     "total_cases": 1000,
-    "paired_complete_cases": 670,
+    "paired_complete_cases": 1000,
     "methods": {
       "ours_tabu": {
         "status_ok": 1000,
-        "complete": 670,
-        "incomplete": 330,
+        "complete": 1000,
+        "incomplete": 0,
         "errors": 0,
-        "mean_planning_runtime_ms": 243.07246178300284,
-        "median_planning_runtime_ms": 250.1489149999543,
-        "total_unmet_target": 21773,
-        "total_reroutes": 121
+        "mean_planning_runtime_ms": 8140.850880034979,
+        "median_planning_runtime_ms": 2056.055542499962,
+        "p95_planning_runtime_ms": 27637.095868699907,
+        "max_planning_runtime_ms": 42977.34232400035,
+        "total_unmet_target": 0,
+        "total_reroutes": 185
       },
       "third_party_greedy": {
         "status_ok": 1000,
         "complete": 1000,
         "incomplete": 0,
         "errors": 0,
-        "mean_planning_runtime_ms": 9.879733198995382,
-        "median_planning_runtime_ms": 2.1917600001870596,
+        "mean_planning_runtime_ms": 10.19109596099588,
+        "median_planning_runtime_ms": 2.21527200028504,
+        "p95_planning_runtime_ms": 31.070376450020376,
+        "max_planning_runtime_ms": 140.9538339999017,
         "total_unmet_target": 0,
         "total_reroutes": 115
       }
     },
     "paired_quality": {
-      "ours_mean_distance_km": 40.37697014925373,
-      "third_party_greedy_mean_distance_km": 44.49035820895522,
-      "mean_distance_delta_km": -4.113388059701492,
-      "mean_distance_delta_percent": -9.245571906574424,
-      "ours_mean_makespan_minutes": 43.99474626865672,
-      "third_party_greedy_mean_makespan_minutes": 42.86846268656716,
-      "distance_wins": 449,
-      "distance_ties": 10,
-      "distance_losses": 211
+      "ours_mean_distance_km": 74.51769,
+      "third_party_greedy_mean_distance_km": 101.23960000000001,
+      "mean_distance_delta_km": -26.72191000000001,
+      "mean_distance_delta_percent": -26.394721038012797,
+      "ours_mean_makespan_minutes": 55.87362,
+      "third_party_greedy_mean_makespan_minutes": 65.71352,
+      "distance_wins": 844,
+      "distance_ties": 9,
+      "distance_losses": 147,
+      "makespan_wins": 732,
+      "makespan_ties": 9,
+      "makespan_losses": 259
     },
     "groups_by_difficulty": {
       "easy": {
+        "total_cases": 331,
+        "ours_complete": 331,
+        "third_party_greedy_complete": 331,
         "paired_complete_cases": 331,
         "ours_mean_distance_km": 16.771359516616315,
         "third_party_greedy_mean_distance_km": 18.389758308157102,
@@ -52,17 +62,33 @@
         "third_party_greedy_mean_makespan_minutes": 24.98725075528701
       },
       "edge": {
+        "total_cases": 9,
+        "ours_complete": 9,
+        "third_party_greedy_complete": 9,
         "paired_complete_cases": 9,
         "ours_mean_distance_km": 4.822222222222223,
         "third_party_greedy_mean_distance_km": 2.9555555555555557,
         "ours_mean_makespan_minutes": 7.333333333333333,
         "third_party_greedy_mean_makespan_minutes": 5.333333333333333
       },
-      "medium": {
+      "hard": {
+        "total_cases": 330,
+        "ours_complete": 330,
+        "third_party_greedy_complete": 330,
         "paired_complete_cases": 330,
-        "ours_mean_distance_km": 65.02378787878787,
+        "ours_mean_distance_km": 153.19645454545454,
+        "third_party_greedy_mean_distance_km": 216.45775757575757,
+        "ours_mean_makespan_minutes": 94.13469696969698,
+        "third_party_greedy_mean_makespan_minutes": 112.09590909090909
+      },
+      "medium": {
+        "total_cases": 330,
+        "ours_complete": 330,
+        "third_party_greedy_complete": 330,
+        "paired_complete_cases": 330,
+        "ours_mean_distance_km": 55.6610303030303,
         "third_party_greedy_mean_distance_km": 71.80281818181818,
-        "ours_mean_makespan_minutes": 65.39127272727272,
+        "ours_mean_makespan_minutes": 51.2479090909091,
         "third_party_greedy_mean_makespan_minutes": 61.82754545454546
       }
     }
@@ -72,6 +98,8 @@
     "generated_utc": "2026-12-03",
     "quality_rule": "Only cases complete for both methods enter distance and makespan comparisons.",
     "routing_rule": "The unchanged external evaluator selects every path; these results do not measure our A*.",
-    "runtime_rule": "Planning runtime excludes evaluator replay. Full per-case records are regenerated with comparison/run_suite.py."
+    "runtime_rule": "Planning runtime excludes evaluator replay. Full per-case records are regenerated with comparison/run_suite.py.",
+    "percentile_rule": "P95 uses linear interpolation over successful planning runtimes. Runtime measurements are machine-dependent.",
+    "completion_rule": "Incomplete cases and evaluation errors remain in completion counts and are excluded from paired quality."
   }
 }
