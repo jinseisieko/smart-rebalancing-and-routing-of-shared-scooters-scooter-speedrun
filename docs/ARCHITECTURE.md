@@ -44,7 +44,7 @@ Graph JSON ──────► GraphLoader ──────┘              
                                               Router ◄───┘      Execution Engine
                                                 ▲                     │
                                                 │                     ▼
-                                        RoadBlock / Traffic        ExecutionResult
+                                     RoadBlock / Traffic        ExecutionResult
                                                 │                     │
                                                 ▼                     ▼
                                         Dynamic Replanning          Metrics
@@ -53,6 +53,7 @@ Graph JSON ──────► GraphLoader ──────┘              
                                         ▼                             ▼
                               Benchmark Solution JSON             Demo / UI
                                         │
+                                        ▼
                               External evaluate()
 ```
 
@@ -713,7 +714,7 @@ The standard-library HTTP server exposes a small REST API:
 | Method | Endpoint | Purpose |
 |---|---|---|
 | `GET` | `/api/simulation/state` | Return scenario, solution, configuration, and simulation snapshot |
-| `POST` | `/api/scenarios/load` | Load a named JSON file from the examples directory |
+| `POST` | `/api/scenarios/load` | Load a named JSON file from the configured examples directory |
 | `POST` | `/api/solve` | Build and validate an independent current-slot plan |
 | `POST` | `/api/simulation/start` | Start the independent current-slot simulation |
 | `POST` | `/api/simulation/start-day` | Start the persistent four-period workflow at 07:00 |
