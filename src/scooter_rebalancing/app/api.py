@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from ..core import LoadedScenario, NetworkState, SolverConfig
-from ..planner import HeuristicPlanner
+from ..planner import TabuPlanner
 from ..simulation import DaySimulation, Simulation, SimulationView
 from .orchestrator import SolveResponse, load_scenario, solve_file
 
@@ -111,7 +111,7 @@ class ApplicationService:
         self.day_simulation = DaySimulation(
             self.loaded,
             self.router,
-            HeuristicPlanner(),
+            TabuPlanner(),
             self.config,
         )
         self.day_simulation.start()

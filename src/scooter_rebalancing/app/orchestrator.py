@@ -7,21 +7,13 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from ..adapters.benchmark import export_solution
-from ..adapters.input import BenchmarkLoader, GraphLoader
-from ..adapters.input.common import read_json
-from ..core import (
-    LoadedScenario,
-    NetworkState,
-    Plan,
-    Planner,
-    Router,
-    SolverConfig,
-)
+from ..adapters.input import GraphLoader
+from ..adapters.output import export_plan
+from ..core import LoadedScenario, NetworkState, Plan, Planner, Router, SolverConfig
 from ..execution import ExecutionResult, execute_plan
 from ..metrics import Metrics, calculate_metrics
-from ..planner import HeuristicPlanner
-from ..routing import EuclideanRouter, GraphRouter
+from ..planner import TabuPlanner
+from ..routing import GraphRouter
 
 
 @dataclass
@@ -39,7 +31,7 @@ class SolveResponse:
             "scenario_id": self.loaded.scenario.id,
             "feasible": self.execution.feasible,
             "violations": self.execution.violations,
-            "solution": export_solution(self.plan),
+            "solution": export_plan(self.plan),
             "metrics": self.metrics.to_dict(),
             "routes": [
                 {
@@ -54,17 +46,12 @@ class SolveResponse:
 
 
 def load_scenario(input_path: Path) -> tuple[LoadedScenario, Router]:
-    """Select an input adapter and its matching router from the source format."""
+    """Load our road-graph scenario and construct its A* router."""
 
-    raw = read_json(input_path)
-    if raw.get("distance_model") == "euclidean_km":
-        loaded = BenchmarkLoader().load(input_path)
-        router: Router = EuclideanRouter(loaded.scenario.places, raw["speed_kmh"])
-    else:
-        loaded = GraphLoader().load(input_path)
-        if loaded.road_network is None:
-            raise ValueError("Graph scenario did not produce a road network")
-        router = GraphRouter(loaded.scenario.places, loaded.road_network)
+    loaded = GraphLoader().load(input_path)
+    if loaded.road_network is None:
+        raise ValueError("Graph scenario did not produce a road network")
+    router = GraphRouter(loaded.scenario.places, loaded.road_network)
     return loaded, router
 
 
@@ -73,10 +60,10 @@ def solve_file(
     config: SolverConfig | None = None,
     planner: Planner | None = None,
 ) -> SolveResponse:
-    """Load, plan, replay, and measure one benchmark or graph scenario."""
+    """Load, plan, replay, and measure one independent road-graph scenario."""
 
     config = config or SolverConfig()
-    planner = planner or HeuristicPlanner()
+    planner = planner or TabuPlanner()
     loaded, router = load_scenario(input_path)
     scenario = loaded.scenario
     state = NetworkState(period=scenario.period)

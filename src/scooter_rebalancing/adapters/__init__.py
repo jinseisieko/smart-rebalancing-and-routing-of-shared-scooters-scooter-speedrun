@@ -1,1 +1,1 @@
-"""External input and benchmark adapters."""
+"""Input and output boundaries of the independent application."""
