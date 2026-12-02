@@ -8,7 +8,7 @@ from typing import Any
 from ..core import LoadedScenario, NetworkState, Planner, Router, SolverConfig
 from ..execution import ExecutionEvent, ExecutionResult
 from ..metrics import calculate_metrics
-from ..planner import HeuristicPlanner
+from ..planner import TabuPlanner
 from .models import SimulationView
 from .schedule import DayPeriod, DaySchedule, parse_day_schedule
 from .service import Simulation
@@ -32,7 +32,7 @@ class DaySimulation:
     ):
         self.loaded = loaded
         self.router = router
-        self.planner = planner or HeuristicPlanner()
+        self.planner = planner or TabuPlanner()
         self.config = config or SolverConfig()
         self.schedule: DaySchedule | None = None
         self.active: Simulation | None = None
