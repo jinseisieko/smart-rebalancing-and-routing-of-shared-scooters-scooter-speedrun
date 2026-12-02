@@ -1,4 +1,4 @@
-"""Objective evaluation shared by construction and local search."""
+"""Internal service-first objective used by construction and Tabu Search."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from ..metrics import Metrics, calculate_metrics
 
 @dataclass(frozen=True)
 class Objective:
-    """Use benchmark score first and makespan only as a deterministic tie-breaker."""
+    """Minimize service loss, distance, and finally the route-time tie-break."""
 
     scenario: Scenario
 
