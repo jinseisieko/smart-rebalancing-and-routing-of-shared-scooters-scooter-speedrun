@@ -281,3 +281,17 @@ A change is complete only when:
 - the dashboard works with no solver-specific branches;
 - documentation, route sheets, and metric meanings match the implementation;
 - no result is described as a guaranteed global optimum.
+
+## 13. Optional third-party comparison boundary
+
+The independent product does not import or execute `third_party/benchmarks_v2/`. That directory is an unchanged external resource, not a product module. All compatibility logic lives in `comparison/benchmark_v2_adapter.py`; neither the external source nor the independent core is modified to fit the other.
+
+The supported comparison uses **automatic-router mode** for both sides. The adapter exports station stops and pickup/drop quantities without `edge_ids`. The unchanged external evaluator chooses every path, applies timed closures, checks each truck's actual start and deadline, and produces every reported comparison metric. Explicit-path measurements belong to a separate evaluation and are never mixed into this table.
+
+The adapter owns the semantic translation: zero collection and service time, no-return planning cost, individual external starts approximated by the best start during planning, and removal of synthetic depot stops during export. The external evaluator remains the final authority. A deadline or feasibility failure is reported rather than silently repaired.
+
+Only `complete` solutions with zero unmet target are eligible for distance or makespan quality comparisons. The external `makespan_minutes` is parallel completion time and is not interchangeable with the product's sequential fleet time. Runtime reports separate plan generation from evaluator replay.
+
+This boundary is optional. Core tests, application startup, current-slot solving, full-day simulation, and visualization remain fully functional when the third-party directory and `comparison/` are absent.
+
+The supplied corpus is restored locally from its original archive and is not duplicated in the GitHub source tree. `third_party/README.md` records the archive and evaluator hashes. `comparison/run_suite.py` writes the complete per-case measurement report; `docs/presentation-summary.json` contains the compact aggregate evidence used for presentation charts. Quality aggregates include only paired-complete cases, while completion and runtime aggregates cover the full corpus.
