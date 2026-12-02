@@ -31,3 +31,14 @@ class SimulationView:
     routes: list[dict[str, Any]] = field(default_factory=list)
     blocked_edges: list[str] = field(default_factory=list)
     traffic_multipliers: dict[str, float] = field(default_factory=dict)
+    mode: str = "single"
+    phase: str = "idle"
+    period: str = ""
+    period_label: str = ""
+    period_index: int = 0
+    periods: list[dict[str, Any]] = field(default_factory=list)
+    clock_minutes: int = 0
+    clock: str = ""
+    day_metrics: dict[str, Any] = field(default_factory=dict)
+    depot_ready: int = 0
+    depot_low: int = 0
