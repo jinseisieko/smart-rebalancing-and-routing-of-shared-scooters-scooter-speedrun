@@ -20,7 +20,7 @@ from .common import require_int, require_list, require_number, require_text, rea
 
 
 class GraphLoader:
-    """Convert nodes, weighted edges, stations, and trucks into shared contracts."""
+    """Load stations, fleet constraints, and a weighted directed road graph."""
 
     def load(self, path: Path) -> LoadedScenario:
         raw = read_json(path)
@@ -34,14 +34,18 @@ class GraphLoader:
                 x_km=require_number(node_raw.get("x_km"), f"{node_id}.x_km"),
                 y_km=require_number(node_raw.get("y_km"), f"{node_id}.y_km"),
             )
+        if not nodes:
+            raise InvalidInputError("Road graph requires at least one node")
 
         edges: dict[str, RoadEdge] = {}
         for edge_raw in require_list(raw.get("edges"), "edges"):
             edge_id = require_text(edge_raw.get("id"), "edge.id")
+            if edge_id in edges:
+                raise InvalidInputError(f"Duplicate edge id: {edge_id}")
             from_node = require_text(edge_raw.get("from_node"), f"{edge_id}.from_node")
             to_node = require_text(edge_raw.get("to_node"), f"{edge_id}.to_node")
-            if edge_id in edges or from_node not in nodes or to_node not in nodes:
-                raise InvalidInputError(f"Invalid or duplicate edge: {edge_id}")
+            if from_node not in nodes or to_node not in nodes:
+                raise InvalidInputError(f"{edge_id}: unknown endpoint")
             multipliers_raw = edge_raw.get("period_multipliers", {})
             if not isinstance(multipliers_raw, dict):
                 raise InvalidInputError(f"{edge_id}.period_multipliers must be an object")

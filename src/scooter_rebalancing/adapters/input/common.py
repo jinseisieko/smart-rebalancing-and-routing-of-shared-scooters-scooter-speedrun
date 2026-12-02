@@ -1,4 +1,4 @@
-"""Shared validation helpers for JSON input adapters."""
+"""Validation helpers for external JSON inputs."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ from ...core import InvalidInputError
 
 def read_json(path: Path) -> dict[str, Any]:
     try:
-        with path.open(encoding="utf-8-sig") as stream:
+        with Path(path).open(encoding="utf-8-sig") as stream:
             value = json.load(stream)
     except (OSError, json.JSONDecodeError) as error:
-        raise InvalidInputError(f"Cannot read JSON input {path}: {error}") from error
+        raise InvalidInputError(f"Cannot read scenario {path}: {error}") from error
     if not isinstance(value, dict):
         raise InvalidInputError("Scenario root must be a JSON object")
     return value
