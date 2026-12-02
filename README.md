@@ -135,6 +135,20 @@ Traffic body example:
 {"edge_id": "e01", "multiplier": 2.0}
 ```
 
+## Optional third-party comparison
+
+The normal product has no third-party dependency. For an explicit comparison only, extract the unchanged external `benchmarks_v2.zip` resource under `third_party/benchmarks_v2/`; all translation lives in `comparison/` and is never imported by the application. The large supplied corpus is not duplicated in the GitHub source tree; `third_party/README.md` records its provenance and integrity hashes.
+
+Both our planner and the external `greedy` baseline are compared by the same unchanged evaluator in automatic-router mode. Exported stops omit `edge_ids`, so this table evaluates stop plans with the evaluator's router, not our A*. Explicit-path and automatic-router results are never mixed.
+
+```bash
+PYTHONPATH=src python3 -m comparison.benchmark_v2_adapter \
+  third_party/benchmarks_v2/cases/edge_single_transfer.json \
+  --time-budget-ms 250 --max-iterations 100
+```
+
+See [`comparison/README.md`](comparison/README.md) for semantic differences, runtime definitions, and the isolated adapter tests. External files retain their original contents and language; all our repository files and documentation remain in English.
+
 ## Tests
 
 ```bash
