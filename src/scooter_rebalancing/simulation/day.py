@@ -351,6 +351,7 @@ class DaySimulation:
             "uncollected": sum(item["uncollected"] for item in metrics),
             "total_distance_km": sum(item["total_distance_km"] for item in metrics),
             "total_vehicle_minutes": sum(item["total_vehicle_minutes"] for item in metrics),
+            "parallel_minutes": sum(item["makespan_minutes"] for item in metrics),
             "makespan_minutes": max((item["makespan_minutes"] for item in metrics), default=0.0),
             "score": sum(item["score"] for item in metrics),
             "completed_periods": len(self.period_results),
